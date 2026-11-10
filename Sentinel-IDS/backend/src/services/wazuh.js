@@ -6,6 +6,7 @@
  *  - mapHit(): doi 1 ban ghi canh bao Wazuh thanh dinh dang canh bao chung cua he thong
  *    (giu ca truong MITRE rule.mitre neu co).
  * poll(): dinh ky keo canh bao moi tu Wazuh vao danh sach canh bao chung.
+ * activeResponse(): MOI — chan IP thong qua Wazuh Active Response (firewall-drop tren agent).
  */
 const https = require('https');
 const settings = require('./settings');
@@ -54,6 +55,33 @@ async function api(path) {
   if (r.status >= 400) throw new HttpError(502, `Wazuh API loi HTTP ${r.status}`);
   return r.json;
 }
+// Goi Wazuh API voi phuong thuc bat ky (PUT/POST...) — dung cho Active Response
+async function apiCall(method, path, body) {
+  const w = settings.get().wazuh;
+  let t = await apiToken();
+  let r = await req({ method, port: w.apiPort, path, headers: { Authorization: 'Bearer ' + t }, body });
+  if (r.status === 401) { t = await apiToken(true); r = await req({ method, port: w.apiPort, path, headers: { Authorization: 'Bearer ' + t }, body }); }
+  if (r.status >= 400) throw new HttpError(502, `Wazuh API loi HTTP ${r.status}: ${((r.json && (r.json.detail || r.json.title)) || r.text || '').toString().slice(0, 200)}`);
+  return r.json;
+}
+
+/**
+ * MOI — WAZUH ACTIVE RESPONSE: yeu cau Wazuh Manager ra lenh cho cac agent chay script chan IP
+ * (mac dinh "!firewall-drop" = script co san cua Wazuh, dung iptables tren may agent).
+ *   PUT /active-response?agents_list=001,002   body: { command, arguments, alert: { data: { srcip } } }
+ * Khac voi chan qua SSH: Backend KHONG can mat khau SSH cua may nan nhan — Wazuh agent tu thuc thi.
+ * Go chan: firewall-drop tu go sau "timeout" khai bao trong ossec.conf (xem docs/LAB_SETUP.md).
+ */
+async function activeResponse(ip, { command, agents } = {}) {
+  const ar = settings.get().activeResponse || {};
+  const cmd = command || ar.wazuhCommand || '!firewall-drop';
+  const list = String(agents || ar.wazuhAgents || 'all').replace(/\s+/g, '');
+  const q = list && list !== 'all' ? '?agents_list=' + encodeURIComponent(list) : '';
+  const j = await apiCall('PUT', '/active-response' + q, { command: cmd, arguments: [], alert: { data: { srcip: ip } } });
+  const d = (j && j.data) || {};
+  return { ok: !(d.failed_items || []).length && (d.total_affected_items === undefined || d.total_affected_items > 0), affected: d.affected_items || [], failed: (d.failed_items || []).map(f => (f.id || []).join(',') + ': ' + ((f.error && f.error.message) || 'loi')), message: (j && j.message) || '' };
+}
+
 async function indexer(path, body) {
   const w = settings.get().wazuh;
   const basic = Buffer.from(`${w.indexerUser}:${decrypt(w.indexerPassEnc)}`).toString('base64');
@@ -141,4 +169,4 @@ async function poll() {
 }
 function start() { const loop = () => poll().finally(() => setTimeout(loop, settings.get().wazuh.pollSec * 1000)); setTimeout(loop, 3000); }
 
-module.exports = { status, agents, recentAlerts, start, poll, mapHit };
+module.exports = { status, agents, recentAlerts, start, poll, mapHit, activeResponse };

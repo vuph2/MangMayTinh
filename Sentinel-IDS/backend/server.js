@@ -2,8 +2,20 @@
 /**
  * Sentinel IDS v2 - BACKEND (Data access + API server)
  * Chay:  cd backend && npm install && npm start
+ *
+ * File nay la "cua ngo": nhan moi request HTTP(S), kiem tra quyen, goi dung handler trong routes/,
+ * va mo cac luong realtime (SSE) cho canh bao / terminal. Logic that nam trong src/services/*.
+ *
+ * MOI o ban nay:
+ *  - Ho tro HTTPS (cfg.HTTPS=true): tu tao chung chi tu ky neu chua co, de bao mat chinh ung dung.
+ *  - Route "upload" (pcap / sao luu) duoc phep body lon hon (cfg.MAX_UPLOAD) thay vi 256KB.
+ *  - Khoi dong them: trung tam thong bao (notify) va sao luu tu dong (backup).
  */
 const http = require('http');
+const https = require('https');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
 const url = require('url');
 const cfg = require('./src/config');
 const { HttpError, sendJson, readBody, corsHeaders, rateLimit, clientIp } = require('./src/http');
@@ -19,14 +31,17 @@ const terminals = require('./src/services/terminals');
 const monitor = require('./src/services/monitor');
 const sensors = require('./src/services/sensors');
 const wazuh = require('./src/services/wazuh');
-const ssh = require('./src/services/ssh');
+const notify = require('./src/services/notify');      // MOI
+const backup = require('./src/services/backup');      // MOI
 const store = require('./src/db/store');
 const termSvc = terminals;
 
 users.bootstrapAdmin();
+// "Cam" cac ham phan ung su co vao alerts: khi co canh bao -> co the tu chan IP / ngat tunnel.
 alerts.setHooks({ block: (ip, o) => blocklist.block(ip, o), cut: (a, reason) => tunnels.cutForIncident(a, reason) });
 
-const server = http.createServer(async (req, res) => {
+// Ham xu ly chung cho moi request (dung cho ca HTTP va HTTPS)
+async function handle(req, res) {
   const { pathname, query } = url.parse(req.url, true);
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders(req)); return res.end(); }
   if (!pathname.startsWith('/api/')) return sendJson(req, res, 404, { error: 'Backend chi phuc vu /api. Hay mo Frontend (mac dinh http://localhost:' + cfg.FRONTEND_PORT + ')' });
@@ -72,23 +87,54 @@ const server = http.createServer(async (req, res) => {
       if (!user) throw new HttpError(401, 'Chua dang nhap hoac phien het han');
       if (route.opts.roles && !route.opts.roles.includes(user.role)) throw new HttpError(403, 'Khong du quyen (can quyen admin)');
     }
-    const body = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? await readBody(req) : {};
+    // Route "upload" (pcap / sao luu) duoc phep body lon hon, cac route khac gioi han 256KB (chong lam day RAM).
+    const limit = route.opts.upload ? cfg.MAX_UPLOAD : cfg.MAX_BODY;
+    const body = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? await readBody(req, limit) : {};
     const result = await route.handler({ req, res, params, query, body, user });
     sendJson(req, res, route.method === 'POST' && route.opts.created ? 201 : 200, result === undefined ? { ok: true } : result);
   } catch (e) {
-    const status = e instanceof HttpError ? e.status : 500;
+    const status = e instanceof HttpError ? e.status : (e && e.status) || 500;
     if (status === 500) console.error('[500]', req.method, pathname, e);
     if (!res.headersSent) sendJson(req, res, status, { error: status === 500 ? 'Loi may chu' : e.message });
   }
-});
+}
 
+// Tao server HTTP hoac HTTPS tuy cau hinh
+function createServer() {
+  if (!cfg.HTTPS) return http.createServer(handle);
+  const { cert, key } = ensureTlsCert();
+  return https.createServer({ cert, key }, handle);
+}
+
+// Tao chung chi TLS tu ky neu chua co (chi dung cho lab; moi truong that nen dung chung chi hop le)
+function ensureTlsCert() {
+  try {
+    if (fs.existsSync(cfg.TLS_CERT) && fs.existsSync(cfg.TLS_KEY))
+      return { cert: fs.readFileSync(cfg.TLS_CERT), key: fs.readFileSync(cfg.TLS_KEY) };
+    fs.mkdirSync(path.dirname(cfg.TLS_CERT), { recursive: true });
+    console.log('[https] Dang tao chung chi tu ky (self-signed) bang openssl...');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '825',
+      '-subj', '/CN=sentinel-ids.local', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1',
+      '-keyout', cfg.TLS_KEY, '-out', cfg.TLS_CERT], { stdio: 'ignore' });
+    fs.chmodSync(cfg.TLS_KEY, 0o600);
+    return { cert: fs.readFileSync(cfg.TLS_CERT), key: fs.readFileSync(cfg.TLS_KEY) };
+  } catch (e) {
+    console.error('[https] Khong tao duoc chung chi (can openssl). Chay tam bang HTTP. Loi:', e.message);
+    cfg.HTTPS = false;
+    return null;
+  }
+}
+
+const server = createServer();
 server.listen(cfg.PORT, cfg.BIND_HOST, () => {
+  const scheme = cfg.HTTPS ? 'https' : 'http';
   console.log('====================================================');
   console.log('  Sentinel IDS v2 - BACKEND (API)');
-  console.log(`  API:      http://${cfg.BIND_HOST}:${cfg.PORT}/api`);
+  console.log(`  API:      ${scheme}://${cfg.BIND_HOST}:${cfg.PORT}/api`);
   console.log(`  Frontend: ${cfg.FRONTEND_ORIGINS[0]}  (chay rieng: cd frontend && npm start)`);
+  if (cfg.HTTPS) console.log('  (HTTPS bat — chung chi tu ky, trinh duyet se canh bao 1 lan, bam "Advanced -> Proceed")');
   console.log('====================================================');
-  monitor.start(); sensors.start(); wazuh.start();
+  monitor.start(); sensors.start(); wazuh.start(); notify.start(); backup.start();   // MOI: notify + backup
 });
 
 function shutdown() {

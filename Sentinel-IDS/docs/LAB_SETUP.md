@@ -62,3 +62,32 @@ Nếu không muốn Backend SSH vào sensor:
 python3 scripts/eve_forwarder.py --server http://192.168.56.1:3000 --key <INGEST_KEY>
 ```
 `INGEST_KEY` ở **Quản trị → Cài đặt hệ thống**.
+
+## 5. (MỚI) Wazuh Active Response — chặn IP không cần SSH vào victim
+Để dùng chế độ chặn **`wazuh`** (Cài đặt hệ thống → Cách chặn IP), Wazuh Manager cần bật lệnh `firewall-drop`
+và agent được phép thực thi. Trong `/var/ossec/etc/ossec.conf` của **Manager**:
+```xml
+<command>
+  <name>firewall-drop</name>
+  <executable>firewall-drop</executable>
+  <timeout_allowed>yes</timeout_allowed>
+</command>
+<active-response>
+  <command>firewall-drop</command>
+  <location>local</location>      <!-- chạy ngay trên agent có IP tấn công -->
+  <timeout>600</timeout>          <!-- tự gỡ chặn sau 600s -->
+</active-response>
+```
+Sentinel gọi `PUT /active-response` qua Wazuh API (cổng 55000) nên API user cần quyền tương ứng.
+Nếu chọn chế độ `ssh` (mặc định) thì **không cần** phần này — vẫn chặn bằng iptables qua SSH như cũ.
+
+## 6. (MỚI) Chuẩn bị để So sánh Snort vs Suricata
+Cài **Snort** và **Suricata** cùng nghe trên một interface (hoặc chạy lần lượt trên cùng file pcap),
+rồi lấy `fast.log` (Snort: `/var/log/snort/alert`; Suricata: `/var/log/suricata/fast.log` hoặc `eve.json`).
+Trong trang *Snort vs Suricata*, dán hai log hoặc bấm "đọc từ VM sensor" để tải qua SSH, rồi **So sánh**.
+
+## 7. (MỚI) Lấy file PCAP để phân tích
+```bash
+sudo tcpdump -i eth0 -w /tmp/capture.pcap        # bắt gói, Ctrl+C để dừng
+# rồi tải file .pcap lên trang "Phân tích PCAP"
+```

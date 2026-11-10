@@ -92,7 +92,20 @@ window.Views = window.Views || {};
     open: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
     scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8l11 9M8.5 16l11-9"/>',
     eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.9M6.7 6.7C4 8.5 2 12 2 12s4 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 004.2 4.2"/>',
-    warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'
+    warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+    // ---- Icon MOI cho cac chuc nang V3 ----
+    bellring: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/><path d="M2 8a6 6 0 013-5M22 8a6 6 0 00-3-5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    discord: '<path d="M8 12a1 1 0 100-.01M16 12a1 1 0 100-.01"/><path d="M7 7c3-1 7-1 10 0l2 10c-1.5 1-3 1.6-4.5 2l-1-2M8 19c-1.5-.4-3-1-4.5-2L5.5 7"/>',
+    slack: '<path d="M9 3a1.5 1.5 0 000 3h1.5V4.5A1.5 1.5 0 009 3zM9 8H4.5a1.5 1.5 0 100 3H9zM15 21a1.5 1.5 0 000-3h-1.5v1.5A1.5 1.5 0 0015 21zM15 16h4.5a1.5 1.5 0 100-3H15z"/>',
+    network: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5L6 17M12 11.5L18 17"/>',
+    packet: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+    scale: '<path d="M12 3v18M7 7h10M7 7l-3 6a3 3 0 006 0zM17 7l-3 6a3 3 0 006 0z"/>',
+    save: '<path d="M5 3h12l4 4v14H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/>',
+    restore: '<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.5M3 3v4h4"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    wifi: '<path d="M5 12a10 10 0 0114 0M8.5 15.5a5 5 0 017 0M12 19h.01"/>',
+    tool: '<path d="M14 7a4 4 0 00-5 5l-6 6 2 2 6-6a4 4 0 005-5l-2.5 2.5L14 11l-1.5-1.5z"/>'
   };
   const icon = (name, size = 18) => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -187,6 +200,10 @@ window.Views = window.Views || {};
   const check = (label, checked, attrs = {}) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked, ...attrs }), h('span', {}, label));
   const sevChip = s => h('span', { class: 'sev ' + String(s).toLowerCase() }, s);
   const empty = (msg, sub) => h('div', { class: 'empty' }, h('b', {}, msg), sub ? h('p', {}, sub) : null);
+  // spinner(): vong tron xoay nho — dung trong nut / popup khi dang cho ket qua
+  const spinner = () => h('span', { class: 'spin' });
+  // readFileB64(file): doc 1 file (pcap / sao luu) thanh chuoi base64 de gui len backend
+  const readFileB64 = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(file); });
 
-  window.UI = { h, icon, toast, modal, confirmBox, dropdown, T, getLang, setLang, fmtTime, fmtDateTime, timeAgo, fmtBytes, fmtUptime, copyText, download, field, input, pw, select, check, sevChip, empty };
+  window.UI = { h, icon, toast, modal, confirmBox, dropdown, T, getLang, setLang, fmtTime, fmtDateTime, timeAgo, fmtBytes, fmtUptime, copyText, download, field, input, pw, select, check, sevChip, empty, spinner, readFileB64 };
 })();

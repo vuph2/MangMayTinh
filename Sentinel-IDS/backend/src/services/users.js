@@ -96,6 +96,24 @@ function setPassword(id, pw, mustChange = false) {
   return u;
 }
 
+// MOI (muc 12 chong tran): moi user tu chinh cach nhan thong bao cua minh.
+//  enabled: bat/tat | telegram/email: kenh nhan (dung Chat ID / email trong ho so) | minSeverity: muc toi thieu
+//  types: chi nhan cac loai tan cong nay (rong = tat ca) | quietStart/quietEnd: gio yen lang (0-23, chi nhan High)
+//  digest: co nhan ban tom tat dinh ky khong
+const SEVS = ['Low', 'Medium', 'High'];
+function setNotifyPrefs(id, b = {}) {
+  const u = byId(id); if (!u) throw new HttpError(404, 'Khong tim thay user');
+  const hr = v => (v === null || v === '' || v === undefined) ? null : Math.min(23, Math.max(0, parseInt(v, 10) || 0));
+  u.notifyPrefs = {
+    enabled: !!b.enabled, telegram: !!b.telegram, email: !!b.email, digest: b.digest !== false,
+    minSeverity: SEVS.includes(b.minSeverity) ? b.minSeverity : 'High',
+    types: Array.isArray(b.types) ? b.types.map(x => String(x).slice(0, 80)).filter(Boolean).slice(0, 20) : [],
+    quietStart: hr(b.quietStart), quietEnd: hr(b.quietEnd)
+  };
+  col.save();
+  return u.notifyPrefs;
+}
+
 function remove(id) {
   const u = byId(id);
   if (!u) throw new HttpError(404, 'Khong tim thay user');
@@ -151,4 +169,4 @@ function bootstrapAdmin() {
   if (cfg.ADMIN_FORCE && pw === 'admin1234') console.log('[canh bao] Dang dung mat khau admin mac dinh "admin1234". Chi dung trong mang lab; doi ADMIN_PASSWORD trong backend/.env truoc khi mo ra ngoai.');
 }
 
-module.exports = { register, approve, requestReset, list, byId, byName, create, update, setPassword, remove, authenticate, bootstrapAdmin, publicUser, validatePassword, DEFAULT_POLICY, randomPassword };
+module.exports = { setNotifyPrefs, register, approve, requestReset, list, byId, byName, create, update, setPassword, remove, authenticate, bootstrapAdmin, publicUser, validatePassword, DEFAULT_POLICY, randomPassword };

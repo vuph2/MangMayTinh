@@ -5,6 +5,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [V3.0] – 2026-11-10
+
+### Added (chức năng mới)
+- **Kiểm tra kết nối (IP / Domain)**: người dùng tự thêm IP riêng hoặc tên miền máy chủ, kiểm tra theo **4 bước có pop-up động** (DNS → Ping → TCP → HTTP/TLS, kèm hạn chứng chỉ). Có "kiểm tra nhanh" gõ thẳng IP/domain.
+- **Trung tâm thông báo (Notification Hub)** — chống tràn khi *gửi tin* (12 cơ chế theo tài liệu): lọc theo mức độ, **leo thang**, **tóm tắt (digest)**, **định tuyến** (gửi đúng người theo loại/mức), **hàng đợi + gửi lại (retry)**, **giới hạn tần suất** theo người nhận & theo tài khoản gửi, **lưu trữ bền vững + nhật ký gửi**, **lọc nội dung nhạy cảm**, **bảo vệ thông tin gửi mail** (TLS bắt buộc), **danh sách bỏ qua + chế độ bảo trì**, **thông báo hết sự cố (recovery)**, **tuỳ chỉnh theo từng người dùng** (kênh, loại, giờ yên lặng).
+- **Kênh Discord & Slack** (webhook) song song Telegram & Email.
+- **Phân tích PCAP**: đọc file `.pcap`/`.pcapng` ngay trên máy chủ (không cần thư viện ngoài) → top IP/cổng/cuộc trò chuyện + phát hiện nghi vấn quét cổng / SYN flood / ICMP flood. Kéo-thả file.
+- **So sánh Snort vs Suricata**: dán/đọc log hai IDS, ghép theo SID (trùng / riêng mỗi bên) + bảng so sánh tính năng.
+- **Chặn IP qua Wazuh Active Response** (ngoài iptables qua SSH): chọn chế độ `ssh` / `wazuh` / cả hai.
+- **Sao lưu & Khôi phục**: đóng gói toàn bộ dữ liệu thành 1 file `.sentinel-backup` (tuỳ chọn mật khẩu bảo vệ `secret.key`); sao lưu **tự động** định kỳ, chọn phần cần khôi phục.
+- **Đóng gói thành ứng dụng desktop** (Electron): cài như app bình thường (`.exe`/`.dmg`/`.AppImage`) — xem `desktop/`. **Docker Compose** để chạy 1 lệnh — xem `docker-compose.yml`.
+- **HTTPS cho chính ứng dụng** (tự tạo chứng chỉ tự ký nếu cần).
+
+### Changed / Improved
+- **Hiệu năng**: backend tự **nén gzip** phản hồi lớn (tải danh sách cảnh báo nhanh hơn nhiều); file dữ liệu lớn ghi JSON gọn; gộp ghi đĩa (debounce) → nhẹ & nhanh hơn bản trước.
+- **"Ghi nhớ đăng nhập"**: thêm **gia hạn trượt** — phiên có tick sẽ không bị đăng xuất khi đang dùng; kiểm thử xác nhận *giữ đăng nhập qua restart backend*, *phiên không tick bị bỏ khi đóng/chạy lại*, *đăng xuất thu hồi ngay*.
+- **Animation** nhẹ nhàng cho toàn giao diện (hiện trang, modal, toast, hàng bảng, pop-up kiểm tra) — tôn trọng `prefers-reduced-motion`.
+- **Chú thích tiếng Việt cho người mới** ở mọi file mới (backend & frontend) và README viết lại.
+- Bổ sung `test/test_v3_features.js` (**20 kiểm thử** cho các chức năng mới). Tổng kiểm thử: **70 + 8 + 20 đạt**.
+
+---
+
 ## [V2.2] – 2026-11-06
 
 ### Added (chức năng blue-team mới)

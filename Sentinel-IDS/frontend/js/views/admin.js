@@ -121,6 +121,18 @@
       emEn: check(T('Bật gửi cảnh báo qua Email', 'Enable Email alerts'), s.email.enabled), emHost: input({ value: s.email.host, placeholder: 'smtp.gmail.com' }), emPort: input({ type: 'number', value: s.email.port }), emSecure: check(T('TLS ngay (cổng 465). Tắt = STARTTLS (cổng 587)', 'Implicit TLS (465). Off = STARTTLS (587)'), s.email.secure), emUser: input({ value: s.email.user, placeholder: 'you@gmail.com' }), emPass: UI.pw({ placeholder: s.email.hasPass ? T('(đã lưu — để trống để giữ)', '(saved — empty to keep)') : T('mật khẩu ứng dụng', 'app password') }), emFrom: input({ value: s.email.from, placeholder: T('(để trống = dùng user)', '(empty = use user)') }), emTo: input({ value: s.email.to, placeholder: 'soc@example.com, admin@example.com' }), emSev: select([['High', 'High'], ['Medium', 'Medium+'], ['Low', 'Low+']], s.email.minSeverity),
       // MOI: Chong tran canh bao
       fcEn: check(T('Gộp cảnh báo lặp lại (chống tràn)', 'Merge repeated alerts (flood control)'), s.floodControl.enabled), fcWin: input({ type: 'number', value: s.floodControl.windowSec }), fcTh: input({ type: 'number', value: s.floodControl.threshold }),
+      // MOI: Discord / Slack webhook
+      dcEn: check(T('Bật gửi cảnh báo qua Discord', 'Enable Discord alerts'), s.discord.enabled), dcHook: UI.pw({ placeholder: s.discord.hasWebhook ? T('(đã lưu — để trống để giữ)', '(saved — empty to keep)') : 'https://discord.com/api/webhooks/…' }), dcSev: select([['High', 'High'], ['Medium', 'Medium+'], ['Low', 'Low+']], s.discord.minSeverity),
+      skEn: check(T('Bật gửi cảnh báo qua Slack', 'Enable Slack alerts'), s.slack.enabled), skHook: UI.pw({ placeholder: s.slack.hasWebhook ? T('(đã lưu — để trống để giữ)', '(saved — empty to keep)') : 'https://hooks.slack.com/services/…' }), skSev: select([['High', 'High'], ['Medium', 'Medium+'], ['Low', 'Low+']], s.slack.minSeverity),
+      // MOI: Che do chan IP (SSH / Wazuh Active Response / ca hai)
+      arMode: select([['ssh', T('iptables qua SSH (trên VM victim)', 'iptables via SSH (victim VMs)')], ['wazuh', T('Wazuh Active Response (agent tự chặn)', 'Wazuh Active Response (agents)')], ['both', T('Cả hai', 'Both')]], (s.activeResponse || {}).mode || 'ssh'),
+      arCmd: input({ value: (s.activeResponse || {}).wazuhCommand || '!firewall-drop' }), arAgents: input({ value: (s.activeResponse || {}).wazuhAgents || 'all', placeholder: 'all ' + T('hoặc', 'or') + ' 001,002' }),
+      // MOI: Tinh chinh trung tam thong bao (cooldown, leo thang, digest, retry, gioi han)
+      nCool: input({ type: 'number', value: s.notify.cooldownSec }), nEsc: select([['', T('— tắt leo thang —', '— no escalation —')], ['High', 'High'], ['Medium', 'Medium+'], ['Low', 'Low+']], s.notify.escalateSeverity || ''),
+      nDgEn: check(T('Bản tóm tắt định kỳ (digest)', 'Periodic digest'), s.notify.digestEnabled), nDgMin: input({ type: 'number', value: s.notify.digestMin }),
+      nRcEn: check(T('Thông báo khi hết sự cố (recovery)', 'Recovery notice'), s.notify.recoveryEnabled), nRcMin: input({ type: 'number', value: s.notify.recoveryMin }),
+      nRetry: input({ type: 'number', value: s.notify.retryMax }), nPerRcpt: input({ type: 'number', value: s.notify.perRecipientPerHour }), nPerAcc: input({ type: 'number', value: s.notify.perAccountPerMin }),
+      nRedact: check(T('Lọc nội dung nhạy cảm trước khi gửi (mật khẩu/token/cookie)', 'Redact secrets before sending'), s.notify.redact), nPayload: check(T('Kèm payload/log thô trong thông báo', 'Include raw payload/log'), s.notify.includePayload),
       allowReg: check(T('Cho phép người dùng tự đăng ký (cần admin duyệt)', 'Allow self-registration (admin approval)'), (s.security || {}).allowRegistration !== false),
       gLife: input({ type: 'number', value: g.maxLifetimeMin }), gIdle: input({ type: 'number', value: g.idleMin }), gMax: input({ type: 'number', value: g.maxTunnelsPerUser }), health: input({ type: 'number', value: s.healthIntervalSec })
     };
@@ -134,6 +146,10 @@
           incident: { autoCut: v(f.incCut), minSeverity: f.incSev.value },
           email: { enabled: v(f.emEn), host: f.emHost.value, port: f.emPort.value, secure: v(f.emSecure), user: f.emUser.value, pass: f.emPass.value, from: f.emFrom.value, to: f.emTo.value, minSeverity: f.emSev.value },
           floodControl: { enabled: v(f.fcEn), windowSec: f.fcWin.value, threshold: f.fcTh.value },
+          discord: { enabled: v(f.dcEn), webhook: f.dcHook.value, minSeverity: f.dcSev.value },
+          slack: { enabled: v(f.skEn), webhook: f.skHook.value, minSeverity: f.skSev.value },
+          activeResponse: { mode: f.arMode.value, wazuhCommand: f.arCmd.value, wazuhAgents: f.arAgents.value },
+          notify: { cooldownSec: f.nCool.value, escalateSeverity: f.nEsc.value, digestEnabled: v(f.nDgEn), digestMin: f.nDgMin.value, recoveryEnabled: v(f.nRcEn), recoveryMin: f.nRcMin.value, retryMax: f.nRetry.value, perRecipientPerHour: f.nPerRcpt.value, perAccountPerMin: f.nPerAcc.value, redact: v(f.nRedact), includePayload: v(f.nPayload) },
           security: { allowRegistration: v(f.allowReg) }, gateway: { maxLifetimeMin: f.gLife.value, idleMin: f.gIdle.value, maxTunnelsPerUser: f.gMax.value }, healthIntervalSec: f.health.value });
         toast(T('Đã lưu cài đặt', 'Settings saved'), 'ok'); systemView(root);
       } catch (e) { err(e.message); }
@@ -148,6 +164,22 @@
         h('div', { class: 'card' }, h('h3', {}, 'Wazuh'), f.wEn, h('div', { class: 'form-grid' }, field('Host/IP Wazuh', f.wHost), field(T('Chu kỳ đồng bộ (giây)', 'Poll (s)'), f.wPoll), field('API port', f.wApiPort), field('API user', f.wApiUser), field('API password', f.wApiPass), field('Indexer port', f.wIdxPort), field('Indexer user', f.wIdxUser), field('Indexer password', f.wIdxPass)), f.wTls),
         h('div', { class: 'card' }, h('h3', {}, T('Xử lý sự cố', 'Incident response')), f.incCut, field(T('Ngắt khi mức ≥', 'Cut when ≥'), f.incSev), f.abEn, h('div', { class: 'form-grid' }, field(T('Ngưỡng số cảnh báo', 'Threshold'), f.abTh), field(T('Trong (giây)', 'Window (s)'), f.abWin), field(T('Chặn trong (giây, 0=vĩnh viễn)', 'Block for (s, 0=forever)'), f.abDur)),
           h('hr', { style: { border: 'none', borderTop: '1px solid var(--line)', margin: '12px 0' } }), f.fcEn, h('div', { class: 'form-grid' }, field(T('Cửa sổ gộp (giây)', 'Merge window (s)'), f.fcWin), field(T('Ngưỡng gộp (số cảnh báo)', 'Merge threshold'), f.fcTh))),
+        h('div', { class: 'card' }, h('h3', {}, icon('discord', 16), ' Discord / Slack'),
+          f.dcEn, h('div', { class: 'form-grid' }, field('Discord Webhook URL', f.dcHook), field(T('Mức tối thiểu', 'Min severity'), f.dcSev)),
+          h('button', { class: 'btn sm', onclick: async () => { try { await API.post('/notify/webhook-test', { kind: 'discord', webhook: f.dcHook.value }); toast(T('Đã gửi thử Discord', 'Discord test sent'), 'ok'); } catch (e) { err(e.message); } } }, T('Gửi thử Discord', 'Test Discord')),
+          h('hr', { style: { border: 'none', borderTop: '1px solid var(--line)', margin: '12px 0' } }),
+          f.skEn, h('div', { class: 'form-grid' }, field('Slack Webhook URL', f.skHook), field(T('Mức tối thiểu', 'Min severity'), f.skSev)),
+          h('button', { class: 'btn sm', onclick: async () => { try { await API.post('/notify/webhook-test', { kind: 'slack', webhook: f.skHook.value }); toast(T('Đã gửi thử Slack', 'Slack test sent'), 'ok'); } catch (e) { err(e.message); } } }, T('Gửi thử Slack', 'Test Slack'))),
+        h('div', { class: 'card' }, h('h3', {}, icon('ban', 16), ' ', T('Cách chặn IP (Active Response)', 'IP blocking (Active Response)')),
+          h('div', { class: 'form-grid' }, field(T('Chế độ chặn', 'Block mode'), f.arMode), field(T('Lệnh Wazuh AR', 'Wazuh AR command'), f.arCmd), field(T('Agent áp dụng', 'Apply to agents'), f.arAgents)),
+          h('p', { class: 'mut', style: { fontSize: '12px' } }, T('SSH: chạy iptables trên VM "victim". Wazuh: agent tự chạy firewall-drop (không cần SSH vào máy nạn nhân).', 'SSH: iptables on victim VMs. Wazuh: agents run firewall-drop (no SSH into the victim needed).'))),
+        h('div', { class: 'card' }, h('h3', {}, icon('bellring', 16), ' ', T('Trung tâm thông báo (chống tràn khi gửi)', 'Notification hub (send-side flood control)')),
+          h('div', { class: 'form-grid' },
+            field(T('Thời gian chờ mỗi sự cố (giây)', 'Cooldown per incident (s)'), f.nCool), field(T('Leo thang khi mức ≥', 'Escalate when ≥'), f.nEsc),
+            field(T('Tóm tắt mỗi (phút)', 'Digest every (min)'), f.nDgMin), field(T('Recovery sau khi im (phút)', 'Recovery after quiet (min)'), f.nRcMin),
+            field(T('Số lần gửi lại tối đa', 'Max retries'), f.nRetry), field(T('Giới hạn/người nhận/giờ', 'Per recipient / hour'), f.nPerRcpt), field(T('Giới hạn/tài khoản gửi/phút', 'Per sender / min'), f.nPerAcc)),
+          h('div', { class: 'row' }, f.nDgEn, f.nRcEn), h('div', { class: 'row' }, f.nRedact, f.nPayload),
+          h('a', { class: 'btn sm', href: '#/a-notify', style: { marginTop: '8px' } }, icon('open', 14), T('Mở Trung tâm thông báo (bảo trì, bỏ qua, định tuyến)', 'Open hub (maintenance, suppression, routing)'))),
         h('div', { class: 'card' }, h('h3', {}, T('Tài khoản', 'Accounts')), f.allowReg),
         h('div', { class: 'card' }, h('h3', {}, 'Gateway'), h('div', { class: 'form-grid' }, field(T('Thời gian tối đa mỗi kết nối (phút, 0=không giới hạn)', 'Max lifetime (min, 0=∞)'), f.gLife), field(T('Ngắt khi rảnh (phút, 0=tắt)', 'Idle cut (min, 0=off)'), f.gIdle), field(T('Số kết nối tối đa / user', 'Max links per user'), f.gMax), field(T('Chu kỳ health-check (giây)', 'Health interval (s)'), f.health))),
         h('div', { class: 'card' }, h('h3', {}, T('Khoá đẩy log từ máy ngoài (X-Ingest-Key)', 'Ingest key')), h('pre', { class: 'pl mono' }, key), h('pre', { class: 'pl mono' }, ingest),

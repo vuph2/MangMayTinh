@@ -6,15 +6,15 @@
  *   1) Canh bao di vao qua add() (tu sensor Suricata, Wazuh, hoac API ingest).
  *   2) add() lam sach du lieu (normalize), bo canh bao trong whitelist / trung lap,
  *      CHONG TRAN (gop canh bao giong nhau xay ra lien tuc), roi luu + day realtime (SSE).
- *   3) handleIncident() phan ung: bao Telegram/Email, tu ngat tunnel, tu chan IP.
+ *   3) handleIncident() phan ung: chuyen cho TRUNG TAM THONG BAO (notify.js: Telegram/Email/Discord/Slack
+ *      co cooldown, leo thang, digest, retry...), tu ngat tunnel, tu chan IP.
  *   4) stats()/incidents()/topIps()/topSignatures() phuc vu trang Bao cao & Thong ke.
  */
 const store = require('../db/store');
 const cfg = require('../config');
 const settings = require('./settings');
 const events = require('./events');
-const telegram = require('./telegram');
-const email = require('./email');          // MOI: gui canh bao qua email
+const notify = require('./notify');        // MOI: trung tam thong bao (thay cho goi telegram/email truc tiep)
 const audit = require('./audit');
 const whitelist = require('./whitelist');
 
@@ -110,6 +110,7 @@ function add(raw) {
         rep.count = (rep.count || 1) + 1;
         rep.lastTs = now;
         col.save();
+        notify.touch(rep);                          // bao trung tam thong bao: su co van dang tiep dien (khong gui tin moi)
         emitThrottled(key, 'alert_updated', rep);
         return rep;
       }
@@ -133,21 +134,8 @@ function add(raw) {
 // handleIncident(): cac phan ung TU DONG khi co canh bao moi.
 function handleIncident(a) {
   const s = settings.get();
-  // Noi dung thong bao dung chung cho Telegram va Email
-  const title = `[${a.sev.toUpperCase()}] ${a.type}`;
-  const detail =
-    `${a.signature}\n` +
-    `${a.ip}${a.src_port ? ':' + a.src_port : ''} -> ${a.dst_ip}:${a.dst_port} (${a.proto})\n` +
-    `Nguon: ${a.source}${a.agent ? ' / ' + a.agent : ''}` +
-    (a.mitre ? `\nMITRE: ${a.mitre.tactic} / ${a.mitre.technique}` : '');
-
-  // 1) Thong bao Telegram (neu bat va du muc do)
-  if (s.telegram.enabled && settings.sevAtLeast(a.sev, s.telegram.minSeverity))
-    telegram.notify('🚨 ' + title + '\n' + detail);
-
-  // 2) Thong bao Email (neu bat va du muc do)
-  if (s.email.enabled && settings.sevAtLeast(a.sev, s.email.minSeverity))
-    email.notify('[Sentinel IDS] ' + title, detail);
+  // 1+2) Thong bao: giao cho notify.js quyet dinh gui ngay / gop vao digest / bo qua (chong tran khi gui tin)
+  try { notify.onAlert(a); } catch (e) { console.error('[notify]', e.message); }
 
   // 3) Tu dong ngat tunnel gateway lien quan (cat ngay tai VM)
   if (s.incident.autoCut && hooks.cut && settings.sevAtLeast(a.sev, s.incident.minSeverity)) {
@@ -181,10 +169,13 @@ function query({ ip, type, sev, status, limit = 200, since } = {}) {
 const byId = id => col.data.find(a => a.id === id);
 
 // Doi trang thai xu ly cua 1 canh bao: active / resolved / false_positive
-function setStatus(id, status) {
+// MOI: by = ten admin; khi danh dau "resolved" -> trung tam thong bao gui tin "da xu ly su co" (recovery).
+function setStatus(id, status, by) {
   const a = byId(id); if (!a) return null;
   if (!['active', 'resolved', 'false_positive'].includes(status)) return undefined;
-  a.status = status; col.save(); events.emit('alert_updated', a); return a;
+  a.status = status; col.save(); events.emit('alert_updated', a);
+  if (status === 'resolved') try { notify.resolve(a, by); } catch {}
+  return a;
 }
 
 function clear() { col.data.length = 0; seen.clear(); floodState.clear(); col.save(); events.emit('cleared', {}); }

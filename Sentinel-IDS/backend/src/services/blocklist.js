@@ -7,6 +7,8 @@
  *    de chan (DROP) moi goi tin den tu IP xau. Day la hanh dong that, khong phai gia lap.
  *  - Co the chan co thoi han (duration giay) — het han thi tu dong bo chan.
  *  - KHONG cho chan IP cua chinh he thong/may trung gian (de tranh tu cat ket noi cua minh).
+ *  - MOI: che do "wazuh" / "both" gui lenh qua WAZUH ACTIVE RESPONSE (agent Wazuh tu chay firewall-drop),
+ *    khong can SSH vao may nan nhan. Chon che do trong Cai dat he thong -> Xu ly su co.
  */
 const os = require('os');
 const net = require('net');
@@ -15,6 +17,8 @@ const vms = require('./vms');
 const ssh = require('./ssh');
 const events = require('./events');
 const audit = require('./audit');
+const settings = require('./settings');
+const wazuh = require('./wazuh');
 const { HttpError } = require('../http');
 
 const col = store.open('blocklist', {});
@@ -43,16 +47,30 @@ async function applyOn(vm, ip, add) {
   } catch (e) { return { vmId: vm.id, vm: vm.name, ok: false, error: e.message }; }
 }
 
+// MOI: chan qua Wazuh Active Response (Wazuh agent tu chay firewall-drop). Tra ve 1 dong ket qua giong applyOn.
+async function applyWazuh(ip) {
+  const w = settings.get().wazuh;
+  if (!w.host) return { vmId: 'wazuh', vm: 'Wazuh AR', ok: false, error: 'Chua cau hinh Wazuh (Cai dat he thong)' };
+  try {
+    const r = await wazuh.activeResponse(ip);
+    return { vmId: 'wazuh', vm: 'Wazuh AR', ok: r.ok, error: r.ok ? '' : (r.failed.join('; ') || r.message || 'Khong agent nao nhan lenh'), agents: r.affected };
+  } catch (e) { return { vmId: 'wazuh', vm: 'Wazuh AR', ok: false, error: e.message }; }
+}
+
+// block(): chan IP theo che do trong Cai dat (activeResponse.mode): 'ssh' | 'wazuh' | 'both'
 async function block(ip, { reason, duration = 3600, source = 'manual', ruleSid = null } = {}, user = null) {
   if (!net.isIP(ip)) throw new HttpError(400, 'IP khong hop le');
   if (ownAddresses().has(ip)) throw new HttpError(400, 'Khong the chan IP cua chinh he thong/may trung gian (se tu cat ket noi).');
-  const targets = enforcers();
-  const results = await Promise.all(targets.map(v => applyOn(v, ip, true)));
+  const mode = (settings.get().activeResponse || {}).mode || 'ssh';
+  const jobs = [];
+  if (mode !== 'wazuh') jobs.push(...enforcers().map(v => applyOn(v, ip, true)));   // iptables qua SSH tren cac VM victim
+  if (mode !== 'ssh') jobs.push(applyWazuh(ip));                                       // Wazuh Active Response
+  const results = await Promise.all(jobs);
   const okN = results.filter(r => r.ok).length;
   const entry = {
     ip, reason: String(reason || 'Chan thu cong tu Sentinel IDS').slice(0, 200), blockedAt: Date.now(),
-    duration: Math.max(0, parseInt(duration, 10) || 0), source, ruleSid, results,
-    status: !targets.length ? 'no-enforcer' : okN === targets.length ? 'applied' : okN ? 'partial' : 'failed'
+    duration: Math.max(0, parseInt(duration, 10) || 0), source, ruleSid, results, mode,
+    status: !results.length ? 'no-enforcer' : okN === results.length ? 'applied' : okN ? 'partial' : 'failed'
   };
   col.data[ip] = entry; col.save();
   events.emit('ip_blocked', entry);
@@ -64,6 +82,8 @@ async function unblock(ip, user = null) {
   const entry = col.data[ip];
   if (!entry) throw new HttpError(404, 'IP khong co trong danh sach chan');
   const results = await Promise.all(enforcers().map(v => applyOn(v, ip, false)));
+  // Wazuh firewall-drop khong co API "go chan": no tu go theo timeout trong ossec.conf cua agent.
+  if (entry.mode && entry.mode !== 'ssh') results.push({ vmId: 'wazuh', vm: 'Wazuh AR', ok: true, error: '', note: 'firewall-drop tu go theo timeout cau hinh tren agent' });
   delete col.data[ip]; col.save();
   events.emit('ip_unblocked', { ip });
   audit.log(user, 'blocklist.remove', ip);

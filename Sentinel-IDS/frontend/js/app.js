@@ -101,10 +101,15 @@
   const NAV = [
     ['dashboard', 'Tổng quan', 'Overview', 'home'], ['alerts', 'Cảnh báo', 'Alerts', 'bell'],
     ['gateway', 'Cổng kết nối (Gateway)', 'Gateway', 'route'], ['ports', 'Cổng & Port', 'Ports', 'plug'],
+    ['conntest', 'Kiểm tra kết nối', 'Connection test', 'network'],
     ['security', 'Chặn IP & Luật', 'Blocklist & Rules', 'ban'], ['wazuh', 'Wazuh', 'Wazuh', 'server'],
     ['reports', 'Báo cáo', 'Reports', 'file'], ['account', 'Tài khoản', 'Account', 'user'],
-    ['--admin'], ['a-scenarios', 'Kịch bản tấn công', 'Attack Scenarios', 'bolt'], ['a-users', 'Quản lý User', 'Users', 'users'], ['a-vms', 'Máy ảo (VM)', 'Virtual machines', 'server'],
-    ['a-tools', 'Công cụ Gateway', 'Gateway tools', 'cube'], ['a-system', 'Cài đặt hệ thống', 'System settings', 'gear'], ['a-audit', 'Nhật ký (Audit)', 'Audit log', 'list']
+    ['--admin'], ['a-scenarios', 'Kịch bản tấn công', 'Attack Scenarios', 'bolt'],
+    ['a-pcap', 'Phân tích PCAP', 'PCAP analysis', 'packet'], ['a-compare', 'Snort vs Suricata', 'Snort vs Suricata', 'scale'],
+    ['a-notify', 'Trung tâm thông báo', 'Notification hub', 'bellring'],
+    ['a-users', 'Quản lý User', 'Users', 'users'], ['a-vms', 'Máy ảo (VM)', 'Virtual machines', 'server'],
+    ['a-tools', 'Công cụ Gateway', 'Gateway tools', 'cube'], ['a-system', 'Cài đặt hệ thống', 'System settings', 'gear'],
+    ['a-backup', 'Sao lưu & Khôi phục', 'Backup & Restore', 'save'], ['a-audit', 'Nhật ký (Audit)', 'Audit log', 'list']
   ];
 
   function layout() {
@@ -179,6 +184,7 @@
       on('ip_blocked', e => { S.blocklist = [e, ...S.blocklist.filter(b => b.ip !== e.ip)]; });
       on('ip_unblocked', e => { S.blocklist = S.blocklist.filter(b => b.ip !== e.ip); });
       on('rules_updated', r => { S.rules = r; });
+      on('notify_log', () => {});   // trung tam thong bao tu lam moi qua onEvent cua view a-notify
       on('user_pending', d => toast('🆕 ' + T('Tài khoản chờ duyệt: ', 'Account awaiting approval: ') + d.username, 'warn', 7000));
       on('reset_requested', d => toast('🔑 ' + d.username + T(' yêu cầu đặt lại mật khẩu', ' requested a password reset'), 'warn', 7000));
     } catch { if (S.me) setTimeout(openSse, 4000); }
@@ -190,6 +196,8 @@
     try {
       const me = await API.get('/auth/me');
       S.me = me.user; S.policy = me.policy;
+      // Gia han truot "ghi nho dang nhap": backend tra token moi khi token cu sap het han -> luu lai de khong bi dang xuat.
+      if (me.token) API.setToken(me.token);
       layout();
       await loadAll(); await openSse();
       if (!location.hash) location.hash = '#/dashboard';

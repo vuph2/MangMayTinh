@@ -1,0 +1,27 @@
+{
+  "name": "sentinel-ids-desktop",
+  "version": "3.0.0",
+  "description": "Sentinel IDS - Ung dung desktop (Electron) dong goi Backend + Frontend thanh 1 app cai dat duoc",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": { "electron": "^31.0.0", "electron-builder": "^24.13.3" },
+  "build": {
+    "appId": "com.hutech.sentinelids",
+    "productName": "Sentinel IDS",
+    "files": ["main.js", "preload.js", "assets/**"],
+    "extraResources": [
+      { "from": "../backend", "to": "app/backend", "filter": ["**/*", "!data/**", "!node_modules/.cache/**"] },
+      { "from": "../frontend", "to": "app/frontend", "filter": ["**/*"] }
+    ],
+    "win": { "target": ["nsis"], "icon": "assets/icon.ico" },
+    "mac": { "target": ["dmg"], "icon": "assets/icon.icns", "category": "public.app-category.developer-tools" },
+    "linux": { "target": ["AppImage", "deb"], "icon": "assets/icon.png", "category": "Network" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true }
+  }
+}

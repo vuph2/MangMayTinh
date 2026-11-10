@@ -1,6 +1,8 @@
-# Sentinel IDS v2 – Đồ án Mạng Máy Tính
+# Sentinel IDS v3 – Đồ án Mạng Máy Tính
 
-Hệ thống **giám sát & phát hiện xâm nhập** (Suricata + Wazuh) có **đăng nhập/phân quyền**, **Gateway qua máy ảo** (ẩn IP người dùng, ngắt tại VM khi có sự cố), **quản lý port**, và một bộ **công cụ phòng thủ (blue-team)**: chạy kịch bản tấn công để kiểm tra IDS, đo hiệu quả phát hiện, gom sự cố theo dòng thời gian, thống kê, báo cáo theo khoảng thời gian (CSV/PDF), chống tràn cảnh báo, và thông báo qua **Telegram + Email**.
+Hệ thống **giám sát & phát hiện xâm nhập** (Suricata + Wazuh) có **đăng nhập/phân quyền**, **Gateway qua máy ảo** (ẩn IP người dùng, ngắt tại VM khi có sự cố), **quản lý port**, **kiểm tra kết nối (IP/Domain)**, và một bộ **công cụ phòng thủ (blue-team)**: chạy kịch bản tấn công để kiểm tra IDS, đo hiệu quả phát hiện, gom sự cố theo dòng thời gian, thống kê, báo cáo theo khoảng thời gian (CSV/PDF), **phân tích PCAP**, **so sánh Snort vs Suricata**, **chống tràn cảnh báo khi gửi tin** (Trung tâm thông báo), thông báo qua **Telegram + Email + Discord + Slack**, **sao lưu & khôi phục**, và **đóng gói thành app desktop / Docker**.
+
+> ⭐ **Mới ở V3** — xem đầy đủ ở [mục 3.6](#36-chức-năng-mới-ở-v3--cách-dùng--nguyên-lý) và `CHANGELOG.md`. Chạy nhanh: VS Code (`start.bat`/`start.sh`), **Docker** (`docker compose up --build`), hoặc **app desktop** (`desktop/`).
 
 Dự án tách làm 2 phần chạy riêng:
 
@@ -18,19 +20,26 @@ Sentinel-IDS/
 │     ├─ config.js api.js ui.js app.js sound.js      # nền tảng: gọi API, helper giao diện, router + SSE
 │     └─ views/        # mỗi trang 1 file:
 │        dashboard.js alerts.js gateway.js ports.js   #   tổng quan, cảnh báo, gateway, port
+│        conntest.js                                  #   MỚI: kiểm tra kết nối (IP/Domain) có pop-up
 │        security.js scenarios.js reports.js          #   bảo mật, kịch bản tấn công, báo cáo
+│        pcap.js compare.js notify.js backup.js       #   MỚI: PCAP, Snort↔Suricata, Trung tâm thông báo, Sao lưu
 │        account.js admin.js                          #   tài khoản, quản trị (có Cài đặt hệ thống)
 ├─ backend/             # Server (npm start -> http://localhost:3000/api)
-│  ├─ server.js         # HTTP server + SSE + xác thực
+│  ├─ server.js         # HTTP/HTTPS server + SSE + xác thực + nén gzip
 │  ├─ src/db/store.js   # Data access layer (JSON, ghi nguyên tử: ghi file tạm rồi đổi tên)
 │  ├─ src/security/     # crypto.js: scrypt (băm mật khẩu), AES-256-GCM (mã hoá), JWT
 │  ├─ src/routes/       # index.js: toàn bộ REST API (bản đồ /api/...)
 │  ├─ src/services/     # logic thật: users, vms, tunnels, terminals, alerts, blocklist, rules,
-│  │                    #   monitor, sensors, wazuh, telegram, email, whitelist, scenarios…
+│  │                    #   monitor, sensors, wazuh, telegram, email, whitelist, scenarios,
+│  │                    #   notify, discord, nettest, pcap, compare, backup (MỚI)
 │  ├─ test/selftest.js            # 70 kiểm thử end-to-end (npm test)
-│  ├─ test/test_new_features.js   # 8 kiểm thử cho các chức năng mới
-│  └─ data/             # dữ liệu chạy thật (tự tạo, đã .gitignore)
+│  ├─ test/test_new_features.js   # 8 kiểm thử (V2.2)
+│  ├─ test/test_v3_features.js    # 20 kiểm thử (V3)
+│  └─ data/             # dữ liệu chạy thật (tự tạo, đã .gitignore) — có backups/, tls/ (nếu bật)
 ├─ scripts/ eve_forwarder.py  block_ip.sh
+├─ desktop/             # MỚI: đóng gói app cài đặt được (Electron) — xem desktop/README.md
+├─ docker-compose.yml   # MỚI: chạy Backend+Frontend bằng Docker (1 lệnh)
+├─ backend/Dockerfile · frontend/Dockerfile
 ├─ docs/LAB_SETUP.md    # chuẩn bị các máy ảo
 ├─ start.bat / start.sh # chạy cả 2 bằng 1 lệnh
 └─ README.md            # tài liệu này
@@ -67,12 +76,28 @@ Sentinel-IDS/
 
 > Đổi tài khoản admin mặc định: copy `backend/.env.example` → `backend/.env`, sửa `ADMIN_USERNAME` / `ADMIN_PASSWORD`. **`admin1234` là mật khẩu yếu, chỉ dùng trong mạng lab.**
 
+### Cách C – Docker (chạy trên server/máy khác, không cần cài Node)
+```bash
+# tại thư mục Sentinel-IDS (có docker-compose.yml)
+docker compose up --build
+# rồi mở http://localhost:5173   (dữ liệu lưu ra ./backend/data để không mất khi xoá container)
+```
+
+### Cách D – Ứng dụng Desktop (cài & chạy bằng 1 cú bấm như app khác)
+```bash
+cd desktop
+npm install && npm start     # chạy thử
+npm run dist                 # đóng gói .exe / .dmg / .AppImage -> desktop/dist/
+```
+Chi tiết (icon, nơi lưu dữ liệu, build từng nền tảng): xem **`desktop/README.md`**.
+
 ### Chạy kiểm thử (tự động)
 ```bash
 cd backend
 npm test                         # 70 kiểm thử end-to-end (dùng SSH server giả, chỉ trong bài test)
-node test/test_new_features.js   # 8 kiểm thử cho các chức năng mới (whitelist, MITRE, incidents,
-                                 #   thống kê, kịch bản, eve.json, chống tràn, email)
+node test/test_new_features.js   # 8 kiểm thử (whitelist, MITRE, incidents, thống kê, kịch bản, eve.json, chống tràn, email)
+node test/test_v3_features.js    # 20 kiểm thử V3 (thông báo/cooldown/leo thang/digest/bỏ qua/bảo trì, PCAP,
+                                 #   so sánh Snort/Suricata, sao lưu-khôi phục, kiểm tra kết nối, chống injection email)
 ```
 
 ### Cấu hình hay dùng
@@ -81,6 +106,9 @@ node test/test_new_features.js   # 8 kiểm thử cho các chức năng mới (w
 | Frontend ở máy khác / đổi địa chỉ API | sửa `frontend/js/config.js` (`API_BASE`) hoặc chạy `API_BASE=http://IP:3000/api npm start` |
 | Cho người dùng ở máy khác trong mạng truy cập | Backend `.env`: `BIND_HOST=0.0.0.0`, `TUNNEL_BIND_HOST=0.0.0.0`, `FRONTEND_ORIGIN=http://IP-frontend:5173`; Frontend: `HOST=0.0.0.0 npm start` |
 | Đổi cổng | `PORT` (backend), `PORT` (frontend); nhớ khớp `FRONTEND_ORIGIN` / `API_BASE` |
+| Bật **HTTPS** cho ứng dụng | Backend `.env`: `HTTPS=true` (tự tạo chứng chỉ tự ký nếu chưa có — cần `openssl`); thêm `https://...` vào `FRONTEND_ORIGIN` |
+| Chạy bằng **Docker** | `docker compose up --build` → mở http://localhost:5173 |
+| Đóng gói **app desktop** | `cd desktop && npm install && npm run dist` (xem `desktop/README.md`) |
 
 ---
 
@@ -174,6 +202,43 @@ Cảnh báo, CPU/RAM, Telegram, luật Suricata, Wazuh… đều là dữ liệu
 
 ---
 
+## 3.6 Chức năng MỚI ở V3 — cách dùng & nguyên lý
+
+> Tất cả logic mới đều có **kiểm thử tự động** trong `backend/test/test_v3_features.js` (20/20 đạt).
+
+### (A) Kiểm tra kết nối (IP / Domain)
+**Trang:** *Kiểm tra kết nối*. **File:** `backend/src/services/nettest.js`, `frontend/js/views/conntest.js`.
+- Thêm **IP riêng** (private/công khai) hoặc **tên miền** máy chủ của bạn, chọn cổng, rồi bấm **Kiểm tra** → hiện **pop-up chạy lần lượt 4 bước có hiệu ứng**: **DNS** → **Ping** (ICMP + độ trễ) → **TCP** (mở đúng cổng) → **HTTP/TLS** (mã trạng thái + hạn chứng chỉ). Có ô **"Kiểm tra nhanh"** gõ thẳng IP/domain không cần lưu.
+- Người dùng thường chỉ được kiểm tra VM trong hệ thống (theo chính sách *đích tuỳ ý* của admin).
+
+### (B) Trung tâm thông báo — chống tràn khi *gửi tin* (12 cơ chế)
+**Trang:** *Trung tâm thông báo* (admin) + *Cài đặt hệ thống*. **File:** `backend/src/services/notify.js`, `frontend/js/views/notify.js`.
+Khi một cuộc tấn công sinh hàng trăm cảnh báo/phút, gửi hết sẽ làm "ngập" người trực và bị nhà cung cấp chặn. Hub giải quyết: **(1)** lọc theo mức độ, **(2)** leo thang cho cảnh báo nghiêm trọng vượt cooldown, **(3)** bản tóm tắt (digest) cho cảnh báo bị gộp, **(4)** định tuyến gửi đúng người theo loại/mức, **(5)** hàng đợi + gửi lại (retry) khi lỗi, **(6)** giới hạn tổng theo người nhận & theo tài khoản gửi, **(7)** lưu trữ bền vững + nhật ký gửi, **(8)** lọc nội dung nhạy cảm trước khi gửi, **(9)** bảo vệ thông tin gửi mail (TLS bắt buộc + kiểm tra chứng chỉ), **(10)** danh sách bỏ qua + chế độ bảo trì, **(11)** thông báo hết sự cố (recovery), **(12)** tuỳ chỉnh theo từng người dùng (*Tài khoản → Tuỳ chỉnh thông báo*: kênh, mức, loại, giờ yên lặng).
+- **Kênh:** Telegram, Email, **Discord**, **Slack** (webhook). Cấu hình trong *Cài đặt hệ thống*.
+
+### (C) Phân tích PCAP
+**Trang:** *Phân tích PCAP* (admin). **File:** `backend/src/services/pcap.js`, `frontend/js/views/pcap.js`.
+- Kéo-thả file `.pcap`/`.pcapng` (từ Wireshark/tcpdump). Backend tự đọc định dạng nhị phân (không cần thư viện ngoài), bóc Ethernet→IP→TCP/UDP/ICMP → **top IP, top cổng, cuộc trò chuyện** và **dấu hiệu nghi ngờ**: quét cổng, SYN flood, ICMP flood.
+
+### (D) So sánh Snort vs Suricata
+**Trang:** *Snort vs Suricata* (admin). **File:** `backend/src/services/compare.js`, `frontend/js/views/compare.js`.
+- Dán log cảnh báo của hai IDS (hỗ trợ **fast.log** cả hai + **eve.json** của Suricata) hoặc **đọc trực tiếp từ VM sensor qua SSH**, rồi **ghép theo SID**: bên nào bắt nhiều hơn, cảnh báo **trùng**, **riêng** mỗi bên, kèm **bảng so sánh tính năng**.
+
+### (E) Chặn IP qua Wazuh Active Response
+**Cấu hình:** *Cài đặt hệ thống → Cách chặn IP*. **File:** `backend/src/services/wazuh.js` (`activeResponse`), `blocklist.js`.
+- Ngoài iptables qua SSH trên VM `victim`, có thể chọn chế độ **`wazuh`** (Wazuh Manager ra lệnh cho agent chạy `firewall-drop` — **không cần SSH vào máy nạn nhân**) hoặc **`both`**. Gỡ chặn kiểu Wazuh tự theo `timeout` trong `ossec.conf` của agent.
+
+### (F) Sao lưu & Khôi phục
+**Trang:** *Sao lưu & Khôi phục* (admin). **File:** `backend/src/services/backup.js`, `frontend/js/views/backup.js`.
+- Đóng gói toàn bộ dữ liệu thành **1 file `.sentinel-backup`** (gzip + base64). Đặt **mật khẩu bảo vệ** để kèm `secret.key` (mã hoá AES-256-GCM). **Sao lưu tự động** định kỳ (giữ N bản gần nhất). Khôi phục **chọn từng phần**.
+
+### (G) HTTPS, hiệu năng, "ghi nhớ đăng nhập"
+- **HTTPS:** đặt `HTTPS=true` trong `backend/.env` (tự tạo chứng chỉ tự ký nếu chưa có — cần `openssl`).
+- **Nhanh hơn:** backend tự **nén gzip** phản hồi lớn; ghi đĩa gộp (debounce) + JSON gọn cho file lớn.
+- **Giữ đăng nhập:** ô *Tự động đăng nhập* có **gia hạn trượt** — không bị đăng xuất khi đang dùng; bỏ phiên khi đóng tab/chạy lại backend nếu **không** tick; đăng xuất thu hồi ngay.
+
+---
+
 ## 4. API tóm tắt (`/api`)
 `POST /auth/login · GET /auth/me · POST /auth/change-password` ·
 `GET|POST|PATCH|DELETE /users` (admin) · `GET|POST|PATCH|DELETE /vms` · `GET|POST|PATCH|DELETE /tools` ·
@@ -185,6 +250,14 @@ Cảnh báo, CPU/RAM, Telegram, luật Suricata, Wazuh… đều là dữ liệu
 `GET|POST|DELETE /whitelist/ips · GET|POST|DELETE /whitelist/sids` *(danh sách trắng)* ·
 `GET|POST|DELETE /blocklist` · `GET|POST|PUT|DELETE /rules · POST /rules/deploy` ·
 `GET /wazuh/status|agents|alerts` · `GET|PUT /settings · POST /settings/telegram-test · POST /settings/email-test` · `GET /audit` · `GET /events` (SSE).
+
+**Mới ở V3:**
+`PUT /auth/notify-prefs` *(tuỳ chỉnh thông báo cá nhân)* ·
+`GET /notify/status|log · POST /notify/test|digest|clear-queue|webhook-test` *(trung tâm thông báo)* ·
+`GET /nettargets · POST /nettargets · PATCH|DELETE /nettargets/:id · POST /nettest/:step` *(kiểm tra kết nối dns|ping|tcp|http)* ·
+`GET /pcap/history · POST /pcap/analyze` *(phân tích PCAP)* ·
+`POST /compare · POST /compare/from-vm · GET /compare/features` *(Snort vs Suricata)* ·
+`GET /backup/list · POST /backup/create|run-auto|restore · GET /backup/auto/:name` *(sao lưu/khôi phục)*.
 
 ## 5. Bảo mật – lưu ý khi dùng
 - Chỉ dùng trong **mạng lab/được phép**. Kịch bản tấn công **chỉ nhắm vào máy của chính bạn** trong lab.
@@ -203,3 +276,8 @@ Cảnh báo, CPU/RAM, Telegram, luật Suricata, Wazuh… đều là dữ liệu
 | Không có cảnh báo Suricata | VM cần vai trò `sensor`, đúng `logPath`, user SSH đọc được `fast.log`/`eve.json` |
 | Kịch bản tấn công báo lỗi | VM phải có vai trò `attacker` và cài sẵn công cụ (nmap/hydra/sqlmap/hping3) |
 | Gửi email lỗi | kiểm tra host/port/secure; Gmail phải dùng **App Password**; thử nút *Gửi email thử* để xem lỗi thật |
+| Discord/Slack không nhận | Webhook phải là URL `https://…`; dùng nút *Gửi thử* trong Cài đặt hệ thống |
+| Phân tích PCAP báo "không đọc được gói" | File phải là `.pcap`/`.pcapng` thật (Wireshark/tcpdump), không phải văn bản |
+| Ping luôn "không phản hồi" | Máy chủ chạy backend thiếu lệnh `ping`, hoặc firewall chặn ICMP — các bước TCP/HTTP vẫn cho biết đích sống |
+| Chặn qua Wazuh không tác dụng | Cần bật `firewall-drop` trong `ossec.conf` của Manager (xem `docs/LAB_SETUP.md` mục 5) |
+| Khôi phục xong mật khẩu VM sai | Bản sao lưu đổi `secret.key` → **khởi động lại backend** để áp dụng khoá mới |

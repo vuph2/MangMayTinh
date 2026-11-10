@@ -1,0 +1,26 @@
+# docker-compose.yml — chay CA Backend + Frontend bang 1 lenh:  docker compose up --build
+# Cho nguoi moi: "service" la 1 container. Day co 2 service: backend (API 3000) va frontend (UI 5173).
+services:
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    container_name: sentinel-backend
+    ports: ["3000:3000"]
+    environment:
+      # Cho phep Frontend (cong 5173) goi API (CORS). Doi IP neu truy cap tu may khac.
+      FRONTEND_ORIGIN: "http://localhost:5173,http://127.0.0.1:5173"
+      ADMIN_PASSWORD: "admin1234"   # DOI mat khau nay truoc khi dung that
+      BIND_HOST: "0.0.0.0"
+    volumes:
+      # Luu du lieu ra ngoai container de KHONG mat khi dung/xoa container
+      - ./backend/data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    container_name: sentinel-frontend
+    ports: ["5173:5173"]
+    environment:
+      # Dia chi API ma trinh duyet se goi (cong 3000 tren chinh may chay Docker)
+      API_BASE: "http://localhost:3000/api"
+    depends_on: [backend]
+    restart: unless-stopped

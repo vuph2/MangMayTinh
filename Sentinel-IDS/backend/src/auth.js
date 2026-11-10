@@ -33,6 +33,14 @@ function fromRequest(req) {
   return u;
 }
 
+// needsRefresh(): voi phien "ghi nho dang nhap" (rem), neu token con < 7 ngay thi nen cap token moi
+// (gia han truot) de nguoi dung KHONG bi dang xuat khi van dang dung. Tra ve true/false.
+function needsRefresh(req) {
+  const p = req.claims;
+  if (!p || !p.rem || !p.exp) return false;
+  return (p.exp - Math.floor(Date.now() / 1000)) < 7 * 86400;   // con duoi 7 ngay -> gia han
+}
+
 // Ve 1 lan cho SSE (EventSource khong gui duoc header Authorization)
 const tickets = new Map();
 function issueTicket(user, purpose = 'sse') {
@@ -53,4 +61,4 @@ function checkIngestKey(req) {
   return !!k && safeEqual(k, settings.get().ingestKey);
 }
 
-module.exports = { BOOT_ID, fromRequest, issueTicket, consumeTicket, checkIngestKey };
+module.exports = { BOOT_ID, fromRequest, needsRefresh, issueTicket, consumeTicket, checkIngestKey };
