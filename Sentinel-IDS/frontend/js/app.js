@@ -112,12 +112,23 @@
     ['a-backup', 'Sao lưu & Khôi phục', 'Backup & Restore', 'save'], ['a-audit', 'Nhật ký (Audit)', 'Audit log', 'list']
   ];
 
+  // ===== Menu 3 gach (hamburger): MAC DINH AN. Bam ☰ -> danh sach chuc nang truot ra tu goc trai; bam ☰ lan nua / bam ra ngoai / Esc / chon trang -> truot ve ben trai va an =====
+  S.navOpen = false;
+  function setNav(open) {
+    S.navOpen = !!open;
+    const b = document.getElementById('appbody'); if (b) b.classList.toggle('nav-open', S.navOpen);
+    const btn = document.getElementById('navbtn'); if (btn) btn.setAttribute('aria-expanded', String(S.navOpen));
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.navOpen) setNav(false); });
+
   function layout() {
     const nav = h('nav', { class: 'nav', id: 'nav' });
+    let idx = 0;
     NAV.forEach(n => {
-      if (n[0] === '--admin') { if (isAdmin()) nav.appendChild(h('h4', {}, T('Quản trị', 'Administration'))); return; }
+      if (n[0] === '--admin') { if (isAdmin()) { const t = h('h4', {}, T('Quản trị', 'Administration')); t.style.setProperty('--i', idx++); nav.appendChild(t); } return; }
       if (n[0].startsWith('a-') && !isAdmin()) return;
-      nav.appendChild(h('a', { href: '#/' + n[0], 'data-r': n[0] }, icon(n[3]), T(n[1], n[2]), n[0] === 'alerts' ? h('span', { class: 'bd', id: 'bd', style: { display: 'none' } }) : null));
+      const a = h('a', { href: '#/' + n[0], 'data-r': n[0] }, icon(n[3]), T(n[1], n[2]), n[0] === 'alerts' ? h('span', { class: 'bd', id: 'bd', style: { display: 'none' } }) : null);
+      a.style.setProperty('--i', idx++); nav.appendChild(a);
     });
     const snd = h('button', { class: 'ib', id: 'snd', title: T('Âm thanh cảnh báo', 'Alert sound'), onclick: () => { sounds.init(); sounds.toggle(); updateSnd(); } });
     const th = h('button', { class: 'ib', title: T('Sáng/tối', 'Theme'), onclick: () => { setTheme(theme() === 'dark' ? 'light' : 'dark'); th.replaceChildren(icon(theme() === 'dark' ? 'sun' : 'moon')); } }, icon(theme() === 'dark' ? 'sun' : 'moon'));
@@ -125,12 +136,13 @@
     const live = h('span', { id: 'live', class: 'chip', title: 'Realtime' }, h('span', { class: 'dot unk', style: { width: '7px', height: '7px', boxShadow: 'none', marginRight: '5px' } }), 'live');
     root.replaceChildren(h('div', { class: 'app' },
       h('header', { class: 'tb' },
-        h('button', { class: 'ib', onclick: () => nav.classList.toggle('show') }, icon('menu')),
-        h('span', { class: 'brand' }, icon('shield', 24), 'Sentinel IDS', h('small', {}, 'Đồ án Mạng Máy Tính')),
+        h('button', { class: 'ib', id: 'navbtn', title: T('Menu', 'Menu'), 'aria-label': 'Menu', 'aria-controls': 'nav', onclick: () => setNav(!S.navOpen) }, icon('menu')),
+        h('span', { class: 'brand' }, icon('shield', 24), 'Sentinel IDS'),
         h('span', { class: 'sp' }), live, snd, th, lg,
         h('span', { class: 'chip', title: S.me.role }, icon('user', 12), ' ', S.me.displayName || S.me.username, ' · ', S.me.role),
         h('button', { class: 'ib', title: T('Đăng xuất', 'Sign out'), onclick: logout }, icon('logout'))),
-      h('div', { class: 'body' }, nav, h('main', { class: 'main', id: 'main' }))));
+      h('div', { class: 'body' + (S.navOpen ? ' nav-open' : ''), id: 'appbody' }, nav, h('div', { class: 'nav-bd', onclick: () => setNav(false) }), h('main', { class: 'main', id: 'main' }))));
+    setNav(S.navOpen);
     updateSnd(); updateLive(); updateBadge();
   }
   function updateSnd() { const b = document.getElementById('snd'); if (b) b.replaceChildren(icon(sounds.enabled ? 'volume' : 'mute')); }
@@ -145,7 +157,7 @@
     if (!main) return;
     S.route = r;
     document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
-    document.getElementById('nav').classList.remove('show');
+    setNav(false);   // chon trang xong thi menu tu dong truot ve ben trai
     if (!view || (r.startsWith('a-') && !isAdmin())) { main.replaceChildren(UI.empty(T('Không tìm thấy trang', 'Page not found'))); return; }
     if (r === 'alerts') { S.unread = 0; updateBadge(); }
     main.replaceChildren(h('div', { class: 'mut' }, T('Đang tải…', 'Loading…')));

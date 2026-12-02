@@ -625,7 +625,6 @@
         `
         <div class="row cl" data-v="prof">
           <span class="avt">${ic("user")}</span>
-          <div><b>Pikachu-Learner</b><small>Đồ Án Mạng Máy Tính (MMT) · Nhóm 3</small></div>
           <span class="mut">›</span>
         </div>
         <div class="sec">Kết nối Lab & Dịch vụ</div>
