@@ -31,7 +31,11 @@ function parseFastLine(line, vm) {
   if (!m) return null;
   const prio = +m[12];
   const [type, tool] = classify(m[10], m[11]);
-  const ts = Math.min(new Date(+m[3], +m[1] - 1, +m[2], +m[4], +m[5], +m[6]).getTime(), Date.now());
+  const localTs = new Date(+m[3], +m[1] - 1, +m[2], +m[4], +m[5], +m[6]).getTime();
+  const utcTs = Date.UTC(+m[3], +m[1] - 1, +m[2], +m[4], +m[5], +m[6]);
+  const now = Date.now();
+  const rawTs = Math.abs(now - utcTs) < Math.abs(now - localTs) ? utcTs : localTs;
+  const ts = Math.min(rawTs, now);
   return {
     ts, ip: m[14], src_port: +m[15] || 0, dst_ip: m[16], dst_port: +m[17] || 0, proto: m[13],
     type, tool, sev: prio === 1 ? 'High' : prio === 2 ? 'Medium' : 'Low', sid: +m[8], signature: m[10].trim(),

@@ -16,12 +16,14 @@ const SCENARIOS = {
     name: 'Nmap scan (SYN)',
     desc: 'Quét cổng SYN vào máy victim (100 cổng phổ biến)',
     cmd: (target) => `nmap -sS -T4 --top-ports 100 ${shq(target)} 2>&1 | tail -40`,
+    sudo: true,
     timeout: 40000
   },
   'nmap_os': {
     name: 'Nmap OS detect',
     desc: 'Quét nhận dạng hệ điều hành',
     cmd: (target) => `nmap -O --osscan-guess ${shq(target)} 2>&1 | tail -40`,
+    sudo: true,
     timeout: 60000
   },
   'ssh_bruteforce': {
@@ -40,6 +42,7 @@ const SCENARIOS = {
     name: 'SYN Flood (hping3, 5s)',
     desc: 'Gửi gói tin SYN trong 5 giây vào victim:80 (giới hạn thời gian)',
     cmd: (target) => `timeout 5 hping3 -S --flood -p 80 ${shq(target)} 2>&1 || echo "flood done or hping3 not found"`,
+    sudo: true,
     timeout: 12000
   },
   'curl_sensitive': {
@@ -131,7 +134,7 @@ async function run(scenarioId, vmId, targetIp, user) {
   // Chay bat dong bo
   (async () => {
     try {
-      const result = await ssh.exec(vm, sc.cmd(targetIp), { sudo: false, timeout: sc.timeout });
+      const result = await ssh.exec(vm, sc.cmd(targetIp), { sudo: !!sc.sudo, timeout: sc.timeout });
       rec.output = (result.stdout || '') + (result.stderr ? '\n[stderr]\n' + result.stderr : '');
       rec.exitCode = result.code;
     } catch (e) {
