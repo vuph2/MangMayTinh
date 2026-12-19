@@ -58,7 +58,11 @@
           h('td', { class: 'mono' }, r.target),
           h('td', {}, r.vmName || r.vmId),
           h('td', {}, r.done
-            ? (r.error ? h('span', { class: 'chip bad' }, T('Lỗi', 'Error')) : h('span', { class: 'chip ok' }, 'Done'))
+            ? (r.error
+                ? h('span', { class: 'chip bad' }, T('Lỗi', 'Error'))
+                : (r.exitCode !== undefined && r.exitCode !== 0
+                    ? h('span', { class: 'chip warn' }, 'Exit ' + r.exitCode)
+                    : h('span', { class: 'chip ok' }, 'Done')))
             : h('span', { class: 'chip warn' }, T('Đang chạy…', 'Running…'))),
           h('td', {}, detChip),
           h('td', { class: 'mut' }, r.user || ''));

@@ -149,6 +149,33 @@ async function searchAlerts(size = 100, since) {
   const j = await indexer('/wazuh-alerts-*/_search', body);
   return ((j && j.hits && j.hits.hits) || []);
 }
+
+/** Truy van Wazuh Indexer trong khoang [fromMs, toMs] va dong bo vao alerts store. */
+async function queryRange(fromMs, toMs) {
+  const w = settings.get().wazuh;
+  if (!w.host) return [];
+  const body = {
+    size: 200,
+    sort: [{ timestamp: 'asc' }],
+    query: {
+      range: {
+        timestamp: {
+          gte: new Date(fromMs).toISOString(),
+          lte: new Date(toMs).toISOString()
+        }
+      }
+    }
+  };
+  const j = await indexer('/wazuh-alerts-*/_search', body);
+  const hits = (j && j.hits && j.hits.hits) || [];
+  const mapped = [];
+  for (const h of hits) {
+    const m = mapHit(h);
+    alerts.add(m);
+    mapped.push(m);
+  }
+  return mapped;
+}
 async function recentAlerts(size = 50) {
   const j = await indexer('/wazuh-alerts-*/_search', { size, sort: [{ timestamp: 'desc' }], query: { match_all: {} } });
   return ((j && j.hits && j.hits.hits) || []).map(mapHit);
@@ -169,4 +196,4 @@ async function poll() {
 }
 function start() { const loop = () => poll().finally(() => setTimeout(loop, settings.get().wazuh.pollSec * 1000)); setTimeout(loop, 3000); }
 
-module.exports = { status, agents, recentAlerts, start, poll, mapHit, activeResponse };
+module.exports = { status, agents, recentAlerts, start, poll, mapHit, activeResponse, queryRange };
