@@ -238,3 +238,26 @@ svg.chart{width:100%;height:110px}
 .drop-zone{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--mut);transition:border-color .2s,background .2s;cursor:pointer}
 .drop-zone.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+
+/* === FIX: hang nut thao tac trong bang (Test SSH / Sua / Xoa) bi lech doc ===
+   Nguyen nhan: .btn la inline-flex nen mac dinh can theo "duong co so chu" (baseline).
+   Nut co chu ('Test SSH') va nut chi co icon (but chi / thung rac) co baseline khac nhau -> bi lech.
+   Cach sua: can GIUA theo chieu doc + dat chieu cao toi thieu bang nhau cho moi nut nho. */
+.btn.sm{min-height:28px;box-sizing:border-box;justify-content:center}
+td.act .btn,td.act .ib{vertical-align:middle}
+
+/* === FIX: combo box (select) khop giao dien app ===
+   Nguyen nhan loi cu: o chon dung nen trong suot (--card2 = trang 5%) nen popup mac dinh cua trinh duyet
+   bi to nen TRANG, chu --txt cung gan trang -> moi muc "Domain name" gan nhu khong doc duoc.
+   Cach sua: (1) nen o chon dac (tron mau tu --txt va --card) + mui ten rieng; (2) popup tu ve bang JS (ui.js > enhanceSelects)
+   dung chung kieu voi .dd-i cua UI.dropdown. Phan (1) con la phuong an du phong neu JS khong chay. */
+select.inp{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:36px;background-color:color-mix(in srgb,var(--txt) 5%,var(--card));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a7a4b5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px}
+[data-theme=light] select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6878' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+select.inp:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+select.inp.open,select.inp:focus{border-color:var(--acc)}
+select.inp option{background:var(--card);color:var(--txt)}
+.sel-pop{position:fixed;z-index:300;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:4px;font-size:14px;animation:fadeIn .12s ease both}
+.sel-pop .dd-i{justify-content:space-between;color:var(--txt)}
+.sel-pop .dd-i.act{background:var(--hov)}
+.sel-pop .dd-i.on{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
+.sel-pop .dd-i.on::after{content:"\2713";color:var(--acc);font-weight:700}

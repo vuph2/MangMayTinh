@@ -1,0 +1,66 @@
+HƯỚNG DẪN CHẠY LAB IDS (Wazuh + Suricata + DVWA + Kali)
+
+MÔ HÌNH: Kali (tấn công) -> Victim (DVWA, Suricata, Wazuh agent) -> Ubuntu1 (Wazuh server)
+Ổ cứng cần khoảng 60 GB trống. RAM tối thiểu 12 GB. Chỉ tấn công IP của Victim.
+
+PHẦN 1: CÀI ĐẶT (làm một lần)
+
+1.1 Cài VirtualBox: winget install Oracle.VirtualBox
+1.2 Nhập 2 file Ubuntu1.ova và Victim.ova:
+    VirtualBox -> File -> Import Appliance -> chọn file .ova -> Next
+    - tick "Reinitialize the MAC address of all network cards"
+    - chọn thư mục lưu trên ổ còn nhiều chỗ -> Import
+    Làm lần lượt cho từng file.
+1.3 Kiểm tra mạng mỗi VM (Settings -> Network, VM đang tắt):
+    - Adapter 1 = NAT, Adapter 2 = Host-only (cùng mạng, 192.168.56.0/24)
+    - Adapter 1 -> Advanced -> Port Forwarding, thêm nếu thiếu:
+        Ubuntu1: TCP 8443 -> 443
+        Victim:  TCP 2222 -> 22   và   TCP 8080 -> 80
+1.4 Cài Kali (không có trong file chia sẻ, tự tải):
+    - vào https://www.kali.org/get-kali/ -> Virtual Machines -> VirtualBox -> tải bản 64-bit (.7z)
+    - giải nén bằng 7-Zip ra ổ còn nhiều chỗ, double-click file .vbox
+    - Settings -> Network: Adapter 2 = Enable, Host-only Adapter (cùng mạng với 2 VM kia)
+    - tài khoản mặc định: kali / kali
+1.5 Sau khi bật hết 3 máy, nếu IP Wazuh khác 192.168.56.103:
+    Trên Ubuntu1: ip -br addr show enp0s8   (lấy IP)
+    Trên Victim:
+      sudo sed -i 's|<address>.*</address>|<address>IP-UBUNTU1</address>|' /var/ossec/etc/ossec.conf
+      sudo systemctl restart wazuh-agent
+    Nếu card mạng Victim khác, sửa HOME_NET và interface trong /etc/suricata/suricata.yaml
+    rồi: sudo systemctl restart suricata
+
+PHẦN 2: VẬN HÀNH
+
+THỨ TỰ BẬT: 1) Ubuntu1  2) Victim  3) Kali
+THỨ TỰ TẮT: ngược lại, mỗi máy chạy: sudo shutdown now
+
+Ubuntu1 (giám sát bằng Wazuh dashboard, localhost:8443)
+B1: bật server, đợi 2-3 phút
+B2: ssh vuph@localhost        mật khẩu: password
+B3: mở https://localhost:8443 (cảnh báo chứng chỉ: Advanced -> Proceed)
+    Tên: admin     Mật khẩu: 3Jl0Lt7Hv.Righz2YZO04*+rkdkbMOCC
+B4: giám sát: Threat Intelligence -> Threat Hunting -> Events, lọc rule.groups: suricata
+
+Victim (nạn nhân)
+B1: bật server, đợi 1-2 phút
+B2: ssh -p 2222 victim@localhost        mật khẩu: password
+B3: sudo systemctl status suricata wazuh-agent --no-pager | grep -E "●|Active"
+    sudo docker ps
+B4: sudo tail -f /var/log/suricata/fast.log
+B5: (tùy chọn) mở http://localhost:8080 (DVWA)
+
+Kali (kẻ tấn công)
+B1: bật Kali, đăng nhập
+B2: ip -4 a   (eth1 có 192.168.56.x), ping -c 3 192.168.56.102
+B3: nmap -sS -sV 192.168.56.102
+    nmap -sC -p 80 192.168.56.102
+B4: xem kết quả: fast.log trên Victim và Events trên Wazuh
+
+KIỂM TRA THÀNH CÔNG: Endpoints có agent Victim "Active", Events có cảnh báo
+"ET SCAN Possible Nmap User-Agent Observed".
+
+LƯU Ý
+- IP DHCP có thể đổi (Ubuntu1 .103, Victim .102, Kali .101).
+- Bật từng máy một, đợi máy trước yên mới bật máy sau.
+- Chỉ tấn công IP của Victim, không quét ra ngoài.
+- Không đăng file .ova hay mật khẩu lên mạng hoặc Git.
