@@ -245,10 +245,7 @@ svg.chart{width:100%;height:110px}
    Cach sua: can GIUA theo chieu doc + dat chieu cao toi thieu bang nhau cho moi nut nho. */
 .btn.sm{min-height:28px;box-sizing:border-box;justify-content:center}
 td.act .btn,td.act .ib{vertical-align:middle}
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> a7d65c525b6a4df4d1411cd220d5d6c3e8fe4f19
+
 /* === FIX: o mat khau (.pw) + con mat (.pw-eye) ===
    Nguyen nhan: .fld la grid. Khi o nam cung hang voi o cao hon (vd 'SSH password' canh textarea 'Or private key'),
    grid chia deu phan cao du cho cac hang tu do -> nhan va .pw bi keo gian (.pw cao 59px thay vi 38px),
@@ -257,11 +254,6 @@ td.act .btn,td.act .ib{vertical-align:middle}
    Cach sua: khong cho grid chia them chieu cao (align-content:start) va .pw luon bang dung chieu cao o nhap (align-self:start). */
 .fld{align-content:start}
 .fld>.pw{align-self:start}
-<<<<<<< HEAD
-=======
-=======
->>>>>>> 5f5785201538f79f0f6b423c9c1f198df2448e63
->>>>>>> a7d65c525b6a4df4d1411cd220d5d6c3e8fe4f19
 
 /* === FIX: combo box (select) khop giao dien app ===
    Nguyen nhan loi cu: o chon dung nen trong suot (--card2 = trang 5%) nen popup mac dinh cua trinh duyet
