@@ -1,4 +1,5 @@
 'use strict';
+const { translate: trEn } = require('../i18n');
 /**
  * Web SSH Terminal qua VM trung gian:  Trinh duyet -> Backend -> [SSH #1 toi VM gateway] -> forwardOut -> [SSH #2 toi may dich]
  * Nguoi dung luon phai nhap tai khoan CUA MINH tren may dich (backend khong dua mat khau VM cua admin cho user).
@@ -79,7 +80,7 @@ function resize(user, id, cols, rows) { const s = get(user, id); try { s.stream.
 function close(id, reason = 'closed') {
   const s = sessions.get(id); if (!s) return;
   sessions.delete(id);
-  for (const res of s.subs) { try { res.write(`event: closed\ndata: ${JSON.stringify(reason)}\n\n`); res.end(); } catch {} }
+  for (const res of s.subs) { try { res.write(`event: closed\ndata: ${JSON.stringify(res.lang === 'en' ? trEn(reason) : reason)}\n\n`); res.end(); } catch {} }
   try { s.stream && s.stream.end(); } catch {}
   try { s.target.end(); } catch {}
   try { s.gw.end(); } catch {}

@@ -20,17 +20,66 @@
     return out;
   }
 
-  // ---------- Duong di truc quan ----------
-  function pathView(opts = {}) {
-    const tool = st.tool, vm = S.vms.find(v => v.id === st.vmId);
-    const node = (cls, ic, title, sub) => h('div', { class: 'node ' + cls }, h('div', { class: 'ic' }, icon(ic, 24)), h('b', {}, title), h('small', {}, sub || ''));
-    const link = (txt, hid) => h('div', { class: 'link' + (hid ? ' hid' : '') }, h('span', {}, txt));
-    const target = (st.target && st.target.trim()) || (vm ? vm.ip : '…');
-    return h('div', { class: 'path' + (opts.live ? ' live' : '') + (opts.cut ? ' cut' : '') },
-      node('you', 'user', T('Bạn', 'You'), T('IP được ẩn', 'IP hidden')), link(':' + (st.port === 'auto' ? 'auto' : st.port === 'private' ? (st.privatePort || '?') : st.port), true),
-      node('', tool ? tool.icon : 'cube', tool ? tool.name : T('Chức năng', 'Tool'), tool ? (tool.kind === 'ssh' ? 'SSH' : tool.scheme.toUpperCase()) : ''),
-      link('SSH', false), node('', 'server', vm ? vm.name : T('Máy ảo trung gian', 'Gateway VM'), vm ? vm.ip : ''),
-      link(T('đầu ra', 'egress'), false), node('', tool && (tool.kind === 'url') ? 'globe' : 'globe', T('Đích', 'Target'), target));
+  // ---------- Duong di truc quan: You -> Tool -> VM trung gian -> Dich (co hoat anh "nhip tim") ----------
+  // Cap nhat TAI CHO (khong tao lai DOM moi lan go chu) de hoat anh chay lien tuc, khong bi giat.
+  // Trang thai (class st-*): idle (chua chon) | ready (da chon tool + VM) | probing (dang kiem tra dich)
+  //   | ok / bad (ket qua kiem tra, hien 8 giay) | live (co ket noi dang chay) | cut (vua bi ngat do su co, 4 giay)
+  // CSS tuong ung nam o cuoi frontend/css/style.css, muc "GATEWAY: so do co hoat anh".
+  const PATH_STATES = ['idle', 'ready', 'probing', 'ok', 'bad', 'live', 'cut'];
+  let pv = null;
+  const ecg = () => {            // xung "nhip tim" nho chay doc theo duong noi
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 44 18'); s.setAttribute('class', 'ecg');
+    s.innerHTML = '<polyline points="0,9 11,9 15,3 20,15 25,5 29,9 44,9"/>';
+    return s;
+  };
+  function buildPath() {
+    const node = (i, cls) => {
+      const el = h('div', { class: 'node ' + cls }), ic = h('div', { class: 'ic' }), b = h('b'), sm = h('small'), badge = h('span', { class: 'badge' });
+      el.append(ic, b, sm, badge); el.style.setProperty('--i', i);
+      return { el, ic, b, sm, badge, icon: '' };
+    };
+    const link = (i, cls) => {
+      const lab = h('span'), el = h('div', { class: 'link ' + cls }, h('i', { class: 'pk' }, ecg()), h('i', { class: 'pk p2' }, ecg()), lab);
+      el.style.setProperty('--i', i);
+      return { el, lab };
+    };
+    const n = [node(0, 'you'), node(1, 'tool'), node(2, 'vm'), node(3, 'tgt')], l = [link(0, 'hid'), link(1, ''), link(2, 'l3')];
+    const pill = h('div', { class: 'path-pill' });
+    const root = h('div', { class: 'path enter' }, n[0].el, l[0].el, n[1].el, l[1].el, n[2].el, l[2].el, n[3].el, pill);
+    setTimeout(() => root.classList.remove('enter'), 1300);        // hoat anh xuat hien chi chay 1 lan
+    return { root, n, l, pill };
+  }
+  function pathState() {
+    if (st.cutUntil && Date.now() < st.cutUntil) return 'cut';
+    if (st.probing) return 'probing';
+    if (st.probe && st.probeAt && Date.now() - st.probeAt < 8000) return st.probe.open ? 'ok' : 'bad';
+    if (S.tunnels.some(t => t.running)) return 'live';
+    return st.tool && st.vmId ? 'ready' : 'idle';
+  }
+  function pathUpdate() {
+    if (!pv) { pv = buildPath(); pathEl.replaceWith(pv.root); pathEl = pv.root; }
+    const tool = st.tool, vm = S.vms.find(v => v.id === st.vmId), state = pathState();
+    const target = (st.target && st.target.trim()) || (vm ? vm.ip : '');
+    const running = S.tunnels.filter(t => t.running).length, { n, l, pill } = pv;
+    const setNode = (o, ic, title, sub, filled) => {
+      if (o.icon !== ic) { o.ic.replaceChildren(icon(ic, 24)); o.icon = ic; o.el.classList.remove('swap'); void o.el.offsetWidth; o.el.classList.add('swap'); }
+      o.b.textContent = title; o.sm.textContent = sub || ''; o.el.classList.toggle('filled', !!filled);
+    };
+    setNode(n[0], 'user', T('Bạn', 'You'), T('IP được ẩn', 'IP hidden'), true);
+    setNode(n[1], tool ? tool.icon : 'cube', tool ? tool.name : T('Chức năng', 'Tool'), tool ? (tool.kind === 'ssh' ? 'SSH' : tool.scheme.toUpperCase()) : '', !!tool);
+    setNode(n[2], 'server', vm ? vm.name : T('Máy ảo trung gian', 'Gateway VM'), vm ? vm.ip : '', !!vm);
+    setNode(n[3], 'globe', T('Đích', 'Target'), target || '…', !!target);
+    l[0].lab.textContent = ':' + (st.port === 'auto' ? 'auto' : st.port === 'private' ? (st.privatePort || '?') : st.port);
+    l[1].lab.textContent = 'SSH';
+    l[2].lab.textContent = state === 'ok' ? st.probe.latencyMs + ' ms' : state === 'bad' ? '✕' : T('đầu ra', 'egress');
+    n[3].badge.textContent = state === 'ok' ? '✓' : state === 'bad' ? '✕' : '';
+    pv.root.classList.remove(...PATH_STATES.map(s => 'st-' + s)); pv.root.classList.add('st-' + state);
+    pill.textContent = ({
+      idle: T('Chưa thiết lập', 'Not set up'), ready: T('Sẵn sàng', 'Ready'), probing: T('Đang kiểm tra…', 'Checking…'),
+      ok: T('Tới được đích', 'Target reachable') + (st.probe ? ' · ' + st.probe.latencyMs + ' ms' : ''), bad: T('Không tới được đích', 'Target unreachable'),
+      live: 'LIVE · ' + running + ' ' + T('kết nối', running === 1 ? 'connection' : 'connections'), cut: T('Đã ngắt do sự cố', 'Cut by incident')
+    })[state];
   }
 
   // ---------- Form ----------
@@ -74,7 +123,11 @@
 
     const probeBtn = h('button', { class: 'btn', disabled: !tool || !st.vmId || tool.kind === 'url', onclick: async () => {
       const t = getTarget();
+      st.probing = true; st.probe = null; pathUpdate();            // so do chuyen sang "dang kiem tra" (xung mau vang, vong quay o dich)
+      const t0 = Date.now();
       try { st.probe = await API.post('/gateway/probe', { vmId: st.vmId, host: t.targetHost || undefined, port: t.targetPort }); } catch (e) { st.probe = { open: false, error: e.message, latencyMs: 0 }; }
+      const wait = 900 - (Date.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));   // de nguoi dung kip thay hieu ung
+      st.probing = false; st.probeAt = Date.now(); setTimeout(pathUpdate, 8100);                          // ket qua OK/loi hien 8 giay roi ve trang thai thuong
       refresh();
     } }, icon('activity', 16), T('Kiểm tra đích qua VM', 'Test target via VM'));
 
@@ -114,7 +167,7 @@
       h('div', { class: 'row' }, h('span', { class: 'dd-ic' }, icon(tool ? tool.icon : 'plug', 22)), h('b', {}, t.name),
         h('span', { class: 'chip ' + (t.running ? 'ok' : '') }, t.running ? T('Đang chạy', 'Running') : T('Đã ngắt', 'Stopped')), h('span', { class: 'chip' }, t.kind === 'allocated' ? T('cổng cấp sẵn', 'allocated') : 'private'),
         S.me.role === 'admin' ? h('span', { class: 'chip pri' }, t.ownerName) : null, exp),
-      h('div', { class: 'meta mono' }, `Bạn → :${t.localPort} → ${t.vmName} (${t.vmIp}) → ${t.targetHost}:${t.targetPort}`),
+      h('div', { class: 'meta mono' }, `${T('Bạn', 'You')} → :${t.localPort} → ${t.vmName} (${t.vmIp}) → ${t.targetHost}:${t.targetPort}`),
       h('div', { class: 'meta' }, t.running ? `${T('Kết nối', 'Conns')}: ${t.connections} · ↓ ${fmtBytes(t.bytesIn)} · ↑ ${fmtBytes(t.bytesOut)}` : (t.lastStopReason && t.lastStopReason !== 'user' ? '⚠ ' + T('Bị ngắt: ', 'Cut: ') + t.lastStopReason : (t.lastError || ''))),
       h('div', { class: 'row' },
         t.running ? (tool && tool.kind !== 'tcp' ? h('a', { class: 'btn sm primary', href: u, target: '_blank', rel: 'noopener' }, icon('open', 14), T('Mở', 'Open')) : h('button', { class: 'btn sm', onclick: () => copyText(`${API.host}:${t.localPort}`) }, icon('copy', 14), `${API.host}:${t.localPort}`)) : null,
@@ -132,7 +185,6 @@
       S.tunnels.length ? h('div', { class: 'grid g2' }, S.tunnels.map(tunnelCard)) : empty(T('Chưa có kết nối nào', 'No connections'), T('Chọn chức năng và máy ảo ở trên để bắt đầu.', 'Pick a tool and a gateway VM above.')));
   }
 
-  function pathUpdate() { const n = pathView({ live: S.tunnels.some(t => t.running) }); pathEl.replaceWith(n); pathEl = n; }
   function refresh() { const f = buildForm(); formEl.replaceWith(f); formEl = f; pathUpdate(); renderList(); }
 
   // ---------- SSH Terminal ----------
@@ -155,7 +207,7 @@
       actions: [{ label: 'Ctrl+C', close: false, onClick: () => send('\x03') }, { label: T('Ngắt kết nối', 'Disconnect'), danger: true }] });
     try {
       const { ticket } = await API.post(`/terminal/${info.id}/ticket`);
-      es = new EventSource(`${API.base}/terminal/${info.id}/stream?ticket=${encodeURIComponent(ticket)}`);
+      es = new EventSource(`${API.base}/terminal/${info.id}/stream?ticket=${encodeURIComponent(ticket)}&lang=${UI.getLang()}`);
       es.onmessage = e => append(JSON.parse(e.data));
       es.addEventListener('closed', e => { append('\n[' + JSON.parse(e.data) + ']\n'); es.close(); });
       es.onerror = () => { if (!closed) { es.close(); } };
@@ -178,7 +230,7 @@
     rootEl = root;
     await refreshState(['vms', 'tools', 'tunnels']);
     if (!st.vmId && gwVms().length === 1) st.vmId = gwVms()[0].id;
-    pathEl = h('div'); formEl = h('div'); listEl = h('div');
+    pv = null; pathEl = h('div'); formEl = h('div'); listEl = h('div');
     root.replaceChildren(
       h('div', { class: 'page-h' }, h('h2', {}, T('Cổng kết nối qua máy ảo (Gateway)', 'Gateway via virtual machine')),
         h('p', {}, T('Bạn → chức năng → máy ảo → website/đường link. Khi có sự cố, kết nối bị ngắt ngay tại máy ảo và bạn được báo mà IP của bạn không bị lộ.', 'You → tool → VM → website/link. On an incident the link is cut at the VM and you are notified, without exposing your IP.'))),
@@ -190,6 +242,6 @@
   window.Views.gateway = {
     render,
     tick() { document.querySelectorAll('[data-exp]').forEach(el => { const s = Math.max(0, Math.round((+el.dataset.exp - Date.now()) / 1000)); el.textContent = '⏱ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }); },
-    onEvent(ev) { if (['tunnel_state', 'tunnel_removed', 'gateway_cut', 'agents_updated'].includes(ev) && listEl && document.contains(listEl)) { renderList(); pathUpdate(); } }
+    onEvent(ev) { if (ev === 'gateway_cut') { st.cutUntil = Date.now() + 4000; setTimeout(pathUpdate, 4100); } if (['tunnel_state', 'tunnel_removed', 'gateway_cut', 'agents_updated'].includes(ev) && listEl && document.contains(listEl)) { renderList(); pathUpdate(); } }
   };
 })();

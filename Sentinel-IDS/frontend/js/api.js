@@ -16,7 +16,7 @@
   let onAuthLost = () => {}, onMustChange = () => {};
 
   async function req(method, path, body) {
-    const headers = {};
+    const headers = { 'X-Lang': localStorage.getItem('sentinel_lang') === 'en' ? 'en' : 'vi' };   // bao Backend dich thong bao theo ngon ngu dang chon
     const t = getToken();
     if (t) headers.Authorization = 'Bearer ' + t;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
