@@ -62,7 +62,7 @@
   }
 
   function whitelistTab() {
-    const ipI = input({ placeholder: '192.168.1.100 hoặc 192.168.1.0/24' });
+    const ipI = input({ placeholder: T('192.168.1.100 hoặc 192.168.1.0/24', '192.168.1.100 or 192.168.1.0/24') });
     const ipR = input({ placeholder: T('Lý do (VD: IP scan hợp lệ)', 'Reason (e.g. valid scanner)') });
     const sidI = input({ type: 'number', placeholder: '1000100' });
     const sidR = input({ placeholder: T('Lý do (VD: false positive đã xác nhận)', 'Reason (e.g. confirmed false positive)') });

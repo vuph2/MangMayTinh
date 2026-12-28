@@ -114,7 +114,7 @@
       h('div', { class: 'row' }, h('span', { class: 'dd-ic' }, icon(tool ? tool.icon : 'plug', 22)), h('b', {}, t.name),
         h('span', { class: 'chip ' + (t.running ? 'ok' : '') }, t.running ? T('Đang chạy', 'Running') : T('Đã ngắt', 'Stopped')), h('span', { class: 'chip' }, t.kind === 'allocated' ? T('cổng cấp sẵn', 'allocated') : 'private'),
         S.me.role === 'admin' ? h('span', { class: 'chip pri' }, t.ownerName) : null, exp),
-      h('div', { class: 'meta mono' }, `Bạn → :${t.localPort} → ${t.vmName} (${t.vmIp}) → ${t.targetHost}:${t.targetPort}`),
+      h('div', { class: 'meta mono' }, `${T('Bạn', 'You')} → :${t.localPort} → ${t.vmName} (${t.vmIp}) → ${t.targetHost}:${t.targetPort}`),
       h('div', { class: 'meta' }, t.running ? `${T('Kết nối', 'Conns')}: ${t.connections} · ↓ ${fmtBytes(t.bytesIn)} · ↑ ${fmtBytes(t.bytesOut)}` : (t.lastStopReason && t.lastStopReason !== 'user' ? '⚠ ' + T('Bị ngắt: ', 'Cut: ') + t.lastStopReason : (t.lastError || ''))),
       h('div', { class: 'row' },
         t.running ? (tool && tool.kind !== 'tcp' ? h('a', { class: 'btn sm primary', href: u, target: '_blank', rel: 'noopener' }, icon('open', 14), T('Mở', 'Open')) : h('button', { class: 'btn sm', onclick: () => copyText(`${API.host}:${t.localPort}`) }, icon('copy', 14), `${API.host}:${t.localPort}`)) : null,
@@ -155,7 +155,7 @@
       actions: [{ label: 'Ctrl+C', close: false, onClick: () => send('\x03') }, { label: T('Ngắt kết nối', 'Disconnect'), danger: true }] });
     try {
       const { ticket } = await API.post(`/terminal/${info.id}/ticket`);
-      es = new EventSource(`${API.base}/terminal/${info.id}/stream?ticket=${encodeURIComponent(ticket)}`);
+      es = new EventSource(`${API.base}/terminal/${info.id}/stream?ticket=${encodeURIComponent(ticket)}&lang=${UI.getLang()}`);
       es.onmessage = e => append(JSON.parse(e.data));
       es.addEventListener('closed', e => { append('\n[' + JSON.parse(e.data) + ']\n'); es.close(); });
       es.onerror = () => { if (!closed) { es.close(); } };
