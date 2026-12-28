@@ -147,7 +147,7 @@ svg.chart{width:100%;height:110px}
 #rep{display:none}
 @media print{body>*:not(#rep){display:none!important}#rep{display:block!important;color:#000;background:#fff;padding:16px}#rep table{width:100%;border-collapse:collapse;font-size:12px}#rep td,#rep th{border:1px solid #999;padding:4px 6px;text-align:left}#rep h1,#rep h2{margin:8px 0}html,body{height:auto}}
 
-.pw{position:relative}.pw .inp{padding-right:42px}.pw-eye{position:absolute;right:3px;top:33%;transform:translateY(-50%);width:32px;height:32px;color:var(--mut)}.pw-eye:hover{color:var(--acc)}
+.pw{position:relative}.pw .inp{padding-right:42px}.pw-eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:32px;height:32px;color:var(--mut)}.pw-eye:hover{color:var(--acc)}
 .auth-links{display:flex;justify-content:space-between;gap:10px;margin:12px 0 0;font-size:13px}.auth-links a{cursor:pointer;color:var(--acc);text-decoration:none}.auth-links a:hover{text-decoration:underline}
 
 /* Reports & Stats & MITRE */
@@ -238,3 +238,34 @@ svg.chart{width:100%;height:110px}
 .drop-zone{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--mut);transition:border-color .2s,background .2s;cursor:pointer}
 .drop-zone.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+
+/* === FIX: hang nut thao tac trong bang (Test SSH / Sua / Xoa) bi lech doc ===
+   Nguyen nhan: .btn la inline-flex nen mac dinh can theo "duong co so chu" (baseline).
+   Nut co chu ('Test SSH') va nut chi co icon (but chi / thung rac) co baseline khac nhau -> bi lech.
+   Cach sua: can GIUA theo chieu doc + dat chieu cao toi thieu bang nhau cho moi nut nho. */
+.btn.sm{min-height:28px;box-sizing:border-box;justify-content:center}
+td.act .btn,td.act .ib{vertical-align:middle}
+/* === FIX: o mat khau (.pw) + con mat (.pw-eye) ===
+   Nguyen nhan: .fld la grid. Khi o nam cung hang voi o cao hon (vd 'SSH password' canh textarea 'Or private key'),
+   grid chia deu phan cao du cho cac hang tu do -> nhan va .pw bi keo gian (.pw cao 59px thay vi 38px),
+   o nhap bi day xuong va con mat (top:50% cua .pw) roi ra khoi o. Truoc day chinh top:33% la cach 'chua chay' cho rieng o nay
+   nen cac o con lai (Telegram, API password...) bi lech len tren 6.5px.
+   Cach sua: khong cho grid chia them chieu cao (align-content:start) va .pw luon bang dung chieu cao o nhap (align-self:start). */
+.fld{align-content:start}
+.fld>.pw{align-self:start}
+
+/* === FIX: combo box (select) khop giao dien app ===
+   Nguyen nhan loi cu: o chon dung nen trong suot (--card2 = trang 5%) nen popup mac dinh cua trinh duyet
+   bi to nen TRANG, chu --txt cung gan trang -> moi muc "Domain name" gan nhu khong doc duoc.
+   Cach sua: (1) nen o chon dac (tron mau tu --txt va --card) + mui ten rieng; (2) popup tu ve bang JS (ui.js > enhanceSelects)
+   dung chung kieu voi .dd-i cua UI.dropdown. Phan (1) con la phuong an du phong neu JS khong chay. */
+select.inp{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:36px;background-color:color-mix(in srgb,var(--txt) 5%,var(--card));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a7a4b5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px}
+[data-theme=light] select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6878' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+select.inp:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+select.inp.open,select.inp:focus{border-color:var(--acc)}
+select.inp option{background:var(--card);color:var(--txt)}
+.sel-pop{position:fixed;z-index:300;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:4px;font-size:14px;animation:fadeIn .12s ease both}
+.sel-pop .dd-i{justify-content:space-between;color:var(--txt)}
+.sel-pop .dd-i.act{background:var(--hov)}
+.sel-pop .dd-i.on{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
+.sel-pop .dd-i.on::after{content:"\2713";color:var(--acc);font-weight:700}

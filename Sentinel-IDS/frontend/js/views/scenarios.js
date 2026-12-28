@@ -48,7 +48,7 @@
         const m = r.metrics || {};
         const detChip = r.done
           ? (m.detected
-              ? h('span', { class: 'chip ok', title: `${m.alertCount} cảnh báo (${(m.types || []).join(', ')})` }, `✔ ${T('Phát hiện', 'Detected')} (${m.alertCount})`)
+              ? h('span', { class: 'chip ok', title: `${m.alertCount} ${T('cảnh báo', 'alerts')} (${(m.types || []).join(', ')})` }, `✔ ${T('Phát hiện', 'Detected')} (${m.alertCount})`)
               : h('span', { class: 'chip warn' }, T('Chưa thấy cảnh báo', 'No alert')))
           : h('span', { class: 'chip mut' }, '…');
 

@@ -180,7 +180,7 @@
     closeSse();
     try {
       const t = await API.ticket();
-      const es = new EventSource(`${API.base}/events?ticket=${encodeURIComponent(t)}`);
+      const es = new EventSource(`${API.base}/events?ticket=${encodeURIComponent(t)}&lang=${UI.getLang()}`);
       S.sse = es;
       es.onopen = () => { S.sseOk = true; updateLive(); };
       es.onerror = () => { S.sseOk = false; updateLive(); es.close(); if (S.me) setTimeout(openSse, 3000); };   // ve chi dung 1 lan -> xin ve moi

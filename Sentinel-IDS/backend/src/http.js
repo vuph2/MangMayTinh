@@ -12,6 +12,7 @@
  */
 const zlib = require('zlib');
 const cfg = require('./config');
+const { localize, langOf } = require('./i18n');   // dich thong bao sang tieng Anh khi Frontend gui X-Lang: en
 
 // Loi HTTP co kem ma trang thai (400, 401, 403, 404...). throw new HttpError(404, '...') o bat ky dau.
 class HttpError extends Error {
@@ -55,7 +56,7 @@ function corsHeaders(req) {
   if (origin && cfg.FRONTEND_ORIGINS.includes(origin)) {
     h['Access-Control-Allow-Origin'] = origin;
     h['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Ingest-Key';
+    h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Ingest-Key, X-Lang';
     h['Access-Control-Max-Age'] = '600';                       // trinh duyet nho ket qua "preflight" 10 phut
   }
   return h;
@@ -63,7 +64,7 @@ function corsHeaders(req) {
 
 // Gui JSON. Body > 1.5KB va trinh duyet ho tro gzip -> nen lai (nhanh hon nhieu tren mang LAN/Wi-Fi).
 function sendJson(req, res, status, data) {
-  let body = Buffer.from(JSON.stringify(data));
+  let body = Buffer.from(JSON.stringify(localize(data, langOf(req))));   // en -> dich cac chuoi tieng Viet, vi -> giu nguyen
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'X-Content-Type-Options': 'nosniff',                         // chong trinh duyet "doan" kieu file
