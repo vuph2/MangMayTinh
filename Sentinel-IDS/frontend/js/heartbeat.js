@@ -13,11 +13,16 @@
   const yAt = (p, x) => { for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const [a, c] = p[i - 1], [b, d] = p[i]; return b === a ? d : c + (d - c) * (x - a) / (b - a); } return 0; };
   const cut = (p, a, b) => [[a, yAt(p, a)], ...p.filter(q => q[0] > a && q[0] < b), [b, yAt(p, b)]];
 
+<<<<<<< HEAD
   function makeTrack(box, rise = 0) {   // rise > 0: duong chu L (phai -> trai, roi di len)
+=======
+  function makeTrack(box, vertical) {
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
     const svg = svgEl('svg', 'hb-svg'), base = svgEl('polyline', 'hb-base'), live = svgEl('polyline', 'hb-live'), dot = svgEl('circle', 'hb-dot');
     dot.setAttribute('r', 3.5); svg.append(base, live, dot); box.prepend(svg);
     // from/to: 0..1 doc theo duong noi; head: vi tri cham sang
     return function draw(from, to, head) {
+<<<<<<< HEAD
       const w = box.clientWidth, len = w + rise; if (!w) return;
       const p = wave(len), mid = box.clientHeight / 2, amp = 17;
       const xy = ([x, y]) => {
@@ -27,6 +32,12 @@
       };
       const str = a => a.map(q => xy(q).join(',')).join(' ');
       if (rise) { p.push([w, yAt(p, w)]); p.sort((a, b) => a[0] - b[0]); }
+=======
+      const len = vertical ? box.clientHeight : box.clientWidth; if (!len) return;
+      const p = wave(len), mid = vertical ? box.clientWidth / 2 : box.clientHeight / 2, amp = 17;
+      const xy = ([x, y]) => vertical ? [mid + y * amp, len - x] : [x, mid + y * amp];   // doc: di tu duoi len
+      const str = a => a.map(q => xy(q).join(',')).join(' ');
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
       base.setAttribute('points', str(p));
       live.setAttribute('points', to > from ? str(cut(p, from * len, to * len)) : '');
       const on = head >= 0 && head <= 1;
@@ -35,6 +46,7 @@
     };
   }
 
+<<<<<<< HEAD
   // Trang thai Wazuh that, hoi backend moi 10 giay
   const wz = { at: 0, api: false, agent: false };
   async function pollWazuh() {
@@ -55,11 +67,17 @@
   // Chi hien node dang bat; nhip tim chi chay tren doan co ket noi that
   function chain({ root, nodes, links, attack, fw }) {
     const tracks = links.map(l => makeTrack(l, 0)), atk = makeTrack(attack, 66);
+=======
+  // Chuoi node: chay toi (dau -> Dich) roi chay nguoc (Dich -> dau); attacker ban len Firewall
+  function chain({ root, nodes, links, attack, fw }) {
+    const tracks = links.map(l => makeTrack(l, false)), atk = makeTrack(attack, true);
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0, t = 0, last = 0, a = 0, seen = false;
     function frame(now) {
       if (root.isConnected) seen = true; else if (seen) { raf = 0; return; }
       const dt = Math.min(50, now - (last || now)); last = now;
+<<<<<<< HEAD
       if (window.API && Date.now() - wz.at > 10000) pollWazuh();
       const st = live(), box = attack.parentNode;
       nodes.forEach((n, i) => n.classList.toggle('off', !st.nodes[i]));
@@ -87,6 +105,23 @@
       const h = a / .7;
       atk(Math.max(0, h - .7), st.hit && !still ? Math.min(1, h) : 0, st.hit && !still ? h : -1);
       fw.classList.toggle('hit', st.hit && !still && a > .68 && a < .92);
+=======
+      const has = c => root.classList.contains(c);
+      const move = !still && !has('st-idle') && !has('st-cut');
+      const leg = has('st-probing') ? 500 : has('st-live') ? 700 : 1000;       // ms cho 1 doan
+      const span = has('st-bad') ? links.length - 1 : links.length;          // loi: dung o Firewall
+      t = (t + dt / leg) % (span * 2);
+      const fwd = t < span, g = move ? (fwd ? t : span * 2 - t) : -9;
+      tracks.forEach((draw, i) => {
+        const lo = fwd ? g - .85 : g, hi = fwd ? g : g + .85;
+        draw(Math.max(0, lo - i), Math.min(1, hi - i), g - i);
+      });
+      nodes.forEach((n, i) => n.classList.toggle('beat', Math.abs(g - i) < .16));
+      a = (a + dt / 1400) % 1;                                                // tan cong: chay len, bi chan
+      const h = still ? 1 : a / .7;
+      atk(Math.max(0, h - .7), Math.min(1, h), still ? -1 : h);
+      fw.classList.toggle('hit', !still && a > .68 && a < .92);
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
       raf = requestAnimationFrame(frame);
     }
     const start = () => { if (!raf) { last = 0; seen = false; raf = requestAnimationFrame(frame); } };
@@ -102,6 +137,7 @@
     const tgt = end('globe', targetLabel);
     const cap = h('small', { class: 'batt-cap' });
     const el = h('div', { class: 'batt' }, end('user', userLabel), h('div', { class: 'batt-bar' }, cells.slice(0, N / 2)), fw, h('div', { class: 'batt-bar' }, cells.slice(N / 2)), tgt, cap);
+<<<<<<< HEAD
     // Dung yen cho den khi bam Test. frac = ti le buoc kiem tra da qua (0..1)
     let cur = 0, goal = 0, timer = 0, result = null, back = -1;
     const paint = (from, to) => {
@@ -139,6 +175,21 @@
     return api;
   }
 
+=======
+    let k = 0;
+    const timer = setInterval(() => {
+      if (!el.isConnected) return clearInterval(timer);
+      const step = k++ % (N * 2), fwd = step < N, head = fwd ? step : N * 2 - 1 - step;
+      cells.forEach((c, i) => c.className = (fwd ? i <= head : i >= head) ? 'on' : '');
+      fw.classList.toggle('on', head === N / 2 - 1 || head === N / 2);
+      cap.textContent = [userLabel, 'Firewall / Router', targetLabel][fwd ? 'slice' : 'toReversed']().join(' → ');
+    }, 70);
+    return { el, setTarget(name) { targetLabel = name; tgt.title = name; tgt.querySelector('b').textContent = name; }, finish(ok, text) {
+      clearInterval(timer); fw.classList.remove('on'); el.classList.add(ok ? 'ok' : 'bad');
+      cells.forEach((c, i) => c.className = ok || i < N / 2 ? 'on' : ''); cap.textContent = text;
+    } };
+  }
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
   // Chuoi day du: Wazuh -> Ubuntu -> User -> Firewall/Router -> Target, attacker danh vao Firewall
   function guard() {
     const { h, icon, T } = UI;
@@ -147,7 +198,11 @@
     const links = [0, 1, 2, 3].map(() => h('div', { class: 'link' }));
     const attack = h('div', { class: 'hb-line' });
     const atk = h('div', { class: 'hb-atk' }, attack, node('bolt', T('Kẻ tấn công', 'Attacker'), 'atk'));
+<<<<<<< HEAD
     const root = h('div', { class: 'path hb guard st-idle' }, nodes[0], links[0], nodes[1], links[1], nodes[2], links[2], nodes[3], links[3], nodes[4], atk, h('div', { class: 'path-pill' }));
+=======
+    const root = h('div', { class: 'path hb guard st-ready' }, nodes[0], links[0], nodes[1], links[1], nodes[2], links[2], nodes[3], links[3], nodes[4], atk);
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
     chain({ root, nodes, links, attack, fw: nodes[3] });
     return root;
   }

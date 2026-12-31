@@ -65,8 +65,12 @@
         else { el.row.classList.add('done', res.ok ? 'ok' : 'bad'); if (!res.ok && (s.key === 'tcp')) allOk = false; else if (!res.ok && s.key !== 'ping') allOk = allOk; }
         if (!res.ok && s.key === 'dns' && !res.skipped) { allOk = false; break; }   // DNS that bai thi dung (khong co IP de thu tiep)
       }
+<<<<<<< HEAD
       lastRun = { host, ok: allOk, frac: passed / Math.max(1, steps.length - skipped), text: allOk ? T('Đã kết nối', 'Connected') : T('Không tới được đích', 'Could not reach target') };
       bars().forEach(b => b.finish(lastRun.ok, lastRun.frac, lastRun.text));
+=======
+      batt.finish(allOk, allOk ? T('Đã kết nối', 'Connected') : T('Kết nối thất bại', 'Connection failed'));
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
       summary.style.display = '';
       const note = summary.parentNode && summary.parentNode.querySelector('p.mut');
       if (note) note.textContent = T('Đã kiểm tra xong', 'Test finished');
@@ -147,8 +151,11 @@
       runPopup({ id: '', value: v, kind, port: +qp.value || (kind === 'domain' ? 443 : 22) });
     };
     const live = Heartbeat.battery('User', T('Đích', 'Target'));   // hien ngay tren trang
+<<<<<<< HEAD
     pageBatt = live;
     if (lastRun) { live.setTarget(lastRun.host); live.show(lastRun.ok, lastRun.frac, lastRun.text); }
+=======
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
     qv.addEventListener('input', () => live.setTarget(qv.value.trim() || T('Đích', 'Target')));
     qv.addEventListener('keydown', e => e.key === 'Enter' && quick());
     root.replaceChildren(
