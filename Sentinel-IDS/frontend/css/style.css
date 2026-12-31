@@ -245,6 +245,13 @@ svg.chart{width:100%;height:110px}
    Cach sua: can GIUA theo chieu doc + dat chieu cao toi thieu bang nhau cho moi nut nho. */
 .btn.sm{min-height:28px;box-sizing:border-box;justify-content:center}
 td.act .btn,td.act .ib{vertical-align:middle}
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+
+>>>>>>> dc8858a89d26fcfdef3af1b6abb7503596009485
+>>>>>>> 063b7e89c313ca6a4d61d829823d789d547255aa
 /* === FIX: o mat khau (.pw) + con mat (.pw-eye) ===
    Nguyen nhan: .fld la grid. Khi o nam cung hang voi o cao hon (vd 'SSH password' canh textarea 'Or private key'),
    grid chia deu phan cao du cho cac hang tu do -> nhan va .pw bi keo gian (.pw cao 59px thay vi 38px),
@@ -269,6 +276,10 @@ select.inp option{background:var(--card);color:var(--txt)}
 .sel-pop .dd-i.act{background:var(--hov)}
 .sel-pop .dd-i.on{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
 .sel-pop .dd-i.on::after{content:"\2713";color:var(--acc);font-weight:700}
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> 063b7e89c313ca6a4d61d829823d789d547255aa
 
 /* ============================================================================================
    GATEWAY: so do You -> Tool -> VM -> Target co hoat anh "nhip tim"  (JS: views/gateway.js > buildPath/pathUpdate)
@@ -347,6 +358,7 @@ select.inp option{background:var(--card);color:var(--txt)}
 .path:is(.st-live,.st-probing) .path-pill::before{animation:gwBlink 1.1s ease-in-out infinite}
 .path.st-idle .path-pill{--flow:var(--mut)}
 @media (prefers-reduced-motion:reduce){.pk{display:none}.path.st-live::before{display:none}}
+<<<<<<< HEAD
 
 /* === Nhip tim 5 node + attacker + pin sac === */
 .path.hb{display:grid;grid-template-columns:repeat(4,minmax(86px,1fr) minmax(76px,1.2fr)) minmax(86px,1fr);align-items:stretch;overflow-x:auto;padding:24px 0 4px}
@@ -374,3 +386,7 @@ select.inp option{background:var(--card);color:var(--txt)}
 .batt-cap{grid-column:1/-1;text-align:center;color:var(--mut)}
 
 main:has(.path.hb:not(.guard)) > .guard{display:none}
+=======
+=======
+>>>>>>> dc8858a89d26fcfdef3af1b6abb7503596009485
+>>>>>>> 063b7e89c313ca6a4d61d829823d789d547255aa
