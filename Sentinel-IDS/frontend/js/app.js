@@ -161,6 +161,7 @@
     if (!view || (r.startsWith('a-') && !isAdmin())) { main.replaceChildren(UI.empty(T('Không tìm thấy trang', 'Page not found'))); return; }
     if (r === 'alerts') { S.unread = 0; updateBadge(); }
     main.replaceChildren(h('div', { class: 'mut' }, T('Đang tải…', 'Loading…')));
+    Heartbeat.mount(main);
     try { await view.render(main); } catch (e) { main.replaceChildren(h('div', { class: 'banner bad' }, icon('warn'), e.message)); }
   }
 
@@ -180,12 +181,12 @@
     closeSse();
     try {
       const t = await API.ticket();
-      const es = new EventSource(`${API.base}/events?ticket=${encodeURIComponent(t)}`);
+      const es = new EventSource(`${API.base}/events?ticket=${encodeURIComponent(t)}&lang=${UI.getLang()}`);
       S.sse = es;
       es.onopen = () => { S.sseOk = true; updateLive(); };
       es.onerror = () => { S.sseOk = false; updateLive(); es.close(); if (S.me) setTimeout(openSse, 3000); };   // ve chi dung 1 lan -> xin ve moi
       const on = (ev, fn) => es.addEventListener(ev, e => { let d = {}; try { d = JSON.parse(e.data); } catch {} fn(d); const v = window.Views[S.route]; v && v.onEvent && v.onEvent(ev, d); });
-      on('new_alert', a => { S.alerts.unshift(a); if (S.alerts.length > 1000) S.alerts.pop(); if (S.stats) { S.stats.total++; S.stats.last1h++; } if (S.route !== 'alerts') { S.unread++; updateBadge(); } sounds.init(); sounds.playAlert(a.sev); if (a.sev === 'High') toast('🚨 ' + a.type + ' — ' + a.ip, 'bad', 5000); });
+      on('new_alert', a => { S.lastAlertAt = Date.now(); S.alerts.unshift(a); if (S.alerts.length > 1000) S.alerts.pop(); if (S.stats) { S.stats.total++; S.stats.last1h++; } if (S.route !== 'alerts') { S.unread++; updateBadge(); } sounds.init(); sounds.playAlert(a.sev); if (a.sev === 'High') toast('🚨 ' + a.type + ' — ' + a.ip, 'bad', 5000); });
       on('alert_updated', a => { const i = S.alerts.findIndex(x => x.id === a.id); if (i >= 0) S.alerts[i] = a; });
       on('cleared', () => { S.alerts = []; });
       on('agents_updated', list => { S.vms = S.vms.map(v => { const n = list.find(x => x.id === v.id); return n ? { ...v, ...n } : v; }); for (const n of list) if (!S.vms.find(v => v.id === n.id)) S.vms.push(n); });
