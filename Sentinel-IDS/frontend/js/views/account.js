@@ -56,6 +56,7 @@
             } }, T('Đổi mật khẩu', 'Change password')))),
         // --- Tuy chinh thong bao ca nhan ---
         notifyPrefsCard(me),
+        Tour.settingsCard(),
         // --- Danh sach ket noi Gateway dang chay ---
         h('div', { class: 'card', style: { marginTop: '14px' } }, h('h3', {}, icon('route'), T('Kết nối Gateway đang chạy', 'Running gateway connections'), ' ', h('span', { class: 'chip' }, sessions.length)),
           sessions.length ? sessions.map(t => h('div', { class: 'mono', style: { padding: '3px 0' } }, `:${t.localPort} → ${t.vmName} → ${t.targetHost}:${t.targetPort}`)) : h('span', { class: 'mut' }, T('Không có', 'None'))));

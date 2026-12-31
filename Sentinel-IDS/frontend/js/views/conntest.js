@@ -10,7 +10,7 @@
  */
 (function () {
   const { h, icon, T, toast, confirmBox, modal, field, input, select, empty, spinner, fmtDateTime, dropdown } = UI;
-  let rootEl;
+  let rootEl, pageBatt, lastRun;   // thanh tren trang + ket qua lan test gan nhat
 
   // ---------- POP-UP kiem tra tung buoc ----------
   // STEPS: ten buoc + nhan + icon. Buoc 'ping'/'http' co the bo qua tuy dich.
@@ -36,14 +36,18 @@
       return row;
     }));
     const summary = h('div', { style: { display: 'none' } });
+    const batt = Heartbeat.battery('User', host);   // pin sac User <-> Dich
     const m = modal({
       title: T('Kiểm tra kết nối — ', 'Connection test — ') + host + (port ? ':' + port : ''),
-      body: h('div', {}, h('p', { class: 'mut', style: { marginTop: 0 } }, T('Đang kiểm tra lần lượt từng bước…', 'Running each step in order…')), stepsBox, summary),
+      body: h('div', {}, h('p', { class: 'mut', style: { marginTop: 0 } }, T('Đang kiểm tra lần lượt từng bước…', 'Running each step in order…')), batt.el, stepsBox, summary),
       actions: [{ label: T('Đóng', 'Close'), primary: true }]
     });
 
+    const bars = () => [batt, pageBatt].filter(Boolean);
+    lastRun = null;
+    bars().forEach(b => b.start(host));
     (async () => {
-      let allOk = true, anyRun = false;
+      let allOk = true, anyRun = false, passed = 0, skipped = 0;
       for (const s of steps) {
         const el = rowEls[s.key];
         el.row.classList.add('active');
@@ -55,14 +59,20 @@
         anyRun = true;
         el.row.classList.remove('active');
         applyStep(el, s.key, res);
+        if (res.skipped) skipped++;          // buoc bo qua khong tinh vao ti le
+        else if (res.ok) { passed++; bars().forEach(b => b.advance(passed / (steps.length - skipped))); }
         if (res.skipped) { el.row.classList.add('done'); }
         else { el.row.classList.add('done', res.ok ? 'ok' : 'bad'); if (!res.ok && (s.key === 'tcp')) allOk = false; else if (!res.ok && s.key !== 'ping') allOk = allOk; }
         if (!res.ok && s.key === 'dns' && !res.skipped) { allOk = false; break; }   // DNS that bai thi dung (khong co IP de thu tiep)
       }
+      lastRun = { host, ok: allOk, frac: passed / Math.max(1, steps.length - skipped), text: allOk ? T('Đã kết nối', 'Connected') : T('Không tới được đích', 'Could not reach target') };
+      bars().forEach(b => b.finish(lastRun.ok, lastRun.frac, lastRun.text));
       summary.style.display = '';
+      const note = summary.parentNode && summary.parentNode.querySelector('p.mut');
+      if (note) note.textContent = T('Đã kiểm tra xong', 'Test finished');
       summary.className = 'conn-summary ' + (allOk ? 'ok' : 'bad');
       summary.textContent = allOk ? T('✔ Kết nối tới đích hoạt động tốt', '✔ Target is reachable') : T('✘ Có bước kiểm tra thất bại — xem chi tiết ở trên', '✘ Some checks failed — see details above');
-      if (rootEl && document.contains(rootEl)) render(rootEl);   // cap nhat ket qua "lan cuoi" trong danh sach
+      setTimeout(() => { if (rootEl && document.contains(rootEl)) render(rootEl); }, 2500);   // doi thanh chay xong   // cap nhat ket qua "lan cuoi" trong danh sach
     })();
   }
 
@@ -136,10 +146,15 @@
       const kind = /^[0-9.:a-f]+$/.test(v) && /[.:]/.test(v) ? 'ip' : 'domain';
       runPopup({ id: '', value: v, kind, port: +qp.value || (kind === 'domain' ? 443 : 22) });
     };
+    const live = Heartbeat.battery('User', T('Đích', 'Target'));   // hien ngay tren trang
+    pageBatt = live;
+    if (lastRun) { live.setTarget(lastRun.host); live.show(lastRun.ok, lastRun.frac, lastRun.text); }
+    qv.addEventListener('input', () => live.setTarget(qv.value.trim() || T('Đích', 'Target')));
     qv.addEventListener('keydown', e => e.key === 'Enter' && quick());
     root.replaceChildren(
       h('div', { class: 'page-h' }, h('h2', {}, icon('network', 18), ' ', T('Kiểm tra kết nối (IP / Domain)', 'Connection test (IP / Domain)')),
         h('p', {}, T('Thêm IP riêng hoặc tên miền máy chủ của bạn rồi kiểm tra DNS → Ping → TCP → HTTP/TLS theo từng bước.', 'Add a private IP or your server domain, then test DNS → Ping → TCP → HTTP/TLS step by step.'))),
+      h('div', { class: 'card', style: { marginBottom: '16px' } }, live.el),
       h('div', { class: 'card', style: { marginBottom: '16px' } }, h('h3', {}, icon('bolt', 16), ' ', T('Kiểm tra nhanh', 'Quick test')),
         h('div', { class: 'row' }, h('div', { style: { flex: 1, minWidth: '200px' } }, qv), qp, h('button', { class: 'btn primary', onclick: quick }, icon('activity', 14), T('Kiểm tra', 'Test')))),
       h('div', { class: 'row', style: { marginBottom: '12px', justifyContent: 'space-between' } }, h('h3', {}, T('Đích đã lưu', 'Saved targets'), ' ', h('span', { class: 'chip' }, targets.length)),

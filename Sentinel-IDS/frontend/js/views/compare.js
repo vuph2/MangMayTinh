@@ -44,7 +44,7 @@
 
   async function render(root) {
     rootEl = root;
-    const taA = h('textarea', { class: 'inp mono', rows: 7, placeholder: 'Suricata fast.log hoặc eve.json…\n01/01/2026-10:00:00.0 [**] [1:2001:1] ET SCAN Nmap [**] ... {TCP} 1.1.1.1:5 -> 2.2.2.2:80' });
+    const taA = h('textarea', { class: 'inp mono', rows: 7, placeholder: T('Suricata fast.log hoặc eve.json…', 'Suricata fast.log or eve.json…') + '\n01/01/2026-10:00:00.0 [**] [1:2001:1] ET SCAN Nmap [**] ... {TCP} 1.1.1.1:5 -> 2.2.2.2:80' });
     const taB = h('textarea', { class: 'inp mono', rows: 7, placeholder: 'Snort fast.log…\n01/01-10:00:01.0 [**] [1:2001:1] ET SCAN Nmap [**] [Priority: 1] {TCP} 1.1.1.1:5 -> 2.2.2.2:80' });
     const out = h('div', { style: { marginTop: '16px' } });
     const sensors = (S.vms || []).filter(v => (v.roles || []).includes('sensor'));
