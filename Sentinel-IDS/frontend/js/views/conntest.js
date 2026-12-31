@@ -36,9 +36,10 @@
       return row;
     }));
     const summary = h('div', { style: { display: 'none' } });
+    const batt = Heartbeat.battery('User', host);   // pin sac User <-> Dich
     const m = modal({
       title: T('Kiểm tra kết nối — ', 'Connection test — ') + host + (port ? ':' + port : ''),
-      body: h('div', {}, h('p', { class: 'mut', style: { marginTop: 0 } }, T('Đang kiểm tra lần lượt từng bước…', 'Running each step in order…')), stepsBox, summary),
+      body: h('div', {}, h('p', { class: 'mut', style: { marginTop: 0 } }, T('Đang kiểm tra lần lượt từng bước…', 'Running each step in order…')), batt.el, stepsBox, summary),
       actions: [{ label: T('Đóng', 'Close'), primary: true }]
     });
 
@@ -59,6 +60,7 @@
         else { el.row.classList.add('done', res.ok ? 'ok' : 'bad'); if (!res.ok && (s.key === 'tcp')) allOk = false; else if (!res.ok && s.key !== 'ping') allOk = allOk; }
         if (!res.ok && s.key === 'dns' && !res.skipped) { allOk = false; break; }   // DNS that bai thi dung (khong co IP de thu tiep)
       }
+      batt.finish(allOk, allOk ? T('Đã kết nối', 'Connected') : T('Kết nối thất bại', 'Connection failed'));
       summary.style.display = '';
       summary.className = 'conn-summary ' + (allOk ? 'ok' : 'bad');
       summary.textContent = allOk ? T('✔ Kết nối tới đích hoạt động tốt', '✔ Target is reachable') : T('✘ Có bước kiểm tra thất bại — xem chi tiết ở trên', '✘ Some checks failed — see details above');
@@ -136,10 +138,13 @@
       const kind = /^[0-9.:a-f]+$/.test(v) && /[.:]/.test(v) ? 'ip' : 'domain';
       runPopup({ id: '', value: v, kind, port: +qp.value || (kind === 'domain' ? 443 : 22) });
     };
+    const live = Heartbeat.battery('User', T('Đích', 'Target'));   // hien ngay tren trang
+    qv.addEventListener('input', () => live.setTarget(qv.value.trim() || T('Đích', 'Target')));
     qv.addEventListener('keydown', e => e.key === 'Enter' && quick());
     root.replaceChildren(
       h('div', { class: 'page-h' }, h('h2', {}, icon('network', 18), ' ', T('Kiểm tra kết nối (IP / Domain)', 'Connection test (IP / Domain)')),
         h('p', {}, T('Thêm IP riêng hoặc tên miền máy chủ của bạn rồi kiểm tra DNS → Ping → TCP → HTTP/TLS theo từng bước.', 'Add a private IP or your server domain, then test DNS → Ping → TCP → HTTP/TLS step by step.'))),
+      h('div', { class: 'card', style: { marginBottom: '16px' } }, live.el),
       h('div', { class: 'card', style: { marginBottom: '16px' } }, h('h3', {}, icon('bolt', 16), ' ', T('Kiểm tra nhanh', 'Quick test')),
         h('div', { class: 'row' }, h('div', { style: { flex: 1, minWidth: '200px' } }, qv), qp, h('button', { class: 'btn primary', onclick: quick }, icon('activity', 14), T('Kiểm tra', 'Test')))),
       h('div', { class: 'row', style: { marginBottom: '12px', justifyContent: 'space-between' } }, h('h3', {}, T('Đích đã lưu', 'Saved targets'), ' ', h('span', { class: 'chip' }, targets.length)),

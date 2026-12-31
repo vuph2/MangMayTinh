@@ -19,6 +19,7 @@ const { execFileSync } = require('child_process');
 const url = require('url');
 const cfg = require('./src/config');
 const { HttpError, sendJson, readBody, corsHeaders, rateLimit, clientIp } = require('./src/http');
+const { langOf } = require('./src/i18n');
 const A = require('./src/auth');
 const events = require('./src/services/events');
 const users = require('./src/services/users');
@@ -56,7 +57,7 @@ async function handle(req, res) {
       if (!user) throw new HttpError(401, 'Ve SSE khong hop le');
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...corsHeaders(req) });
       res.write('retry: 3000\n\n');
-      events.addClient(res, user);
+      events.addClient(res, user, langOf(req, query));   // SSE khong gui duoc header -> ngon ngu di theo ?lang=
       return;
     }
     // --- SSE dau ra Terminal ---
@@ -65,6 +66,7 @@ async function handle(req, res) {
       const user = A.consumeTicket(query.ticket, 'term:' + tm[1]);
       if (!user) throw new HttpError(401, 'Ve terminal khong hop le');
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', ...corsHeaders(req) });
+      res.lang = langOf(req, query);
       termSvc.subscribe(user, tm[1], res);
       return;
     }

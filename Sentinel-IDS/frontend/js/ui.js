@@ -205,5 +205,90 @@ window.Views = window.Views || {};
   // readFileB64(file): doc 1 file (pcap / sao luu) thanh chuoi base64 de gui len backend
   const readFileB64 = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(file); });
 
+  // ---------- Combo box (select) dung chung giao dien voi UI.dropdown ----------
+  // Van de cu: <select> mac dinh mo ra popup cua trinh duyet (nen trang / chu xam nhat) -> khong khop giao dien toi cua app.
+  // Cach lam: giu nguyen the <select> (code cu van doc .value / bat onchange nhu truoc), nhung khi bam vao thi ve
+  // popup tu lam (cung kieu .dd-i voi UI.dropdown). Ho tro chuot, ban phim (Enter/Space/mui ten/Esc) va tu dong lat len tren khi het cho.
+  (function enhanceSelects() {
+    let pop = null, sel = null, opts = [], act = -1;
+    function close(focusBack) {
+      if (!pop) return;
+      pop.remove(); if (sel) sel.classList.remove('open');
+      document.removeEventListener('mousedown', onDown, true); document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', onWin); window.removeEventListener('scroll', onScroll, true);
+      const s = sel; pop = sel = null; opts = []; act = -1;
+      if (focusBack && s && s.isConnected) s.focus();
+    }
+    const onDown = e => { if (pop && !pop.contains(e.target) && e.target !== sel) close(); };
+    const onWin = () => close();
+    const onScroll = e => { if (pop && !pop.contains(e.target)) close(); };
+    function setAct(i, scroll = true) {
+      if (!pop) return;
+      const kids = pop.children;
+      if (kids[act]) kids[act].classList.remove('act');
+      act = i;
+      if (kids[act]) { kids[act].classList.add('act'); if (scroll) kids[act].scrollIntoView({ block: 'nearest' }); }
+    }
+    function step(dir) {
+      let i = act;
+      for (let n = 0; n < opts.length; n++) { i = (i + dir + opts.length) % opts.length; if (!opts[i].disabled) return setAct(i); }
+    }
+    function pick(i) {
+      const o = opts[i]; if (!o || o.disabled) return;
+      const s = sel; close(true);
+      if (s.value !== o.value) { s.value = o.value; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+    function onKey(e) {
+      if (!pop) return;
+      const stop = () => { e.preventDefault(); e.stopPropagation(); };
+      if (e.key === 'Escape') { stop(); close(true); }                 // Esc chi dong popup, khong dong luon hop thoai phia sau
+      else if (e.key === 'ArrowDown') { stop(); step(1); }
+      else if (e.key === 'ArrowUp') { stop(); step(-1); }
+      else if (e.key === 'Home') { stop(); setAct(opts.findIndex(o => !o.disabled)); }
+      else if (e.key === 'End') { stop(); for (let i = opts.length - 1; i >= 0; i--) if (!opts[i].disabled) { setAct(i); break; } }
+      else if (e.key === 'Enter' || e.key === ' ') { stop(); pick(act); }
+      else if (e.key === 'Tab') close();
+    }
+    function open(s) {
+      if (pop && sel === s) return close(true);
+      close();
+      opts = [...s.options].filter(o => !o.hidden);
+      pop = document.createElement('div'); pop.className = 'sel-pop'; pop.setAttribute('role', 'listbox');
+      opts.forEach((o, i) => {
+        const d = document.createElement('div');
+        d.className = 'dd-i' + (o.selected ? ' on' : '') + (o.disabled ? ' dis' : '');
+        d.setAttribute('role', 'option'); d.textContent = o.textContent;
+        d.addEventListener('mousedown', e => e.preventDefault());       // giu focus o <select>
+        d.addEventListener('click', () => pick(i));
+        d.addEventListener('mousemove', () => { if (!o.disabled && act !== i) setAct(i, false); });
+        pop.appendChild(d);
+      });
+      document.body.appendChild(pop); sel = s; s.classList.add('open');
+      // dinh vi: ngay duoi o chon, cung do rong; het cho phia duoi thi lat len tren
+      const r = s.getBoundingClientRect();
+      pop.style.minWidth = r.width + 'px';
+      const ph = pop.offsetHeight, pw = pop.offsetWidth, below = innerHeight - r.bottom - 8, above = r.top - 8;
+      const up = ph > below && above > below;
+      pop.style.maxHeight = Math.max(120, Math.min(260, up ? above : below)) + 'px';
+      const h2 = pop.offsetHeight;
+      pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pw - 8)) + 'px';
+      pop.style.top = (up ? r.top - h2 - 4 : r.bottom + 4) + 'px';
+      setAct(Math.max(0, opts.findIndex(o => o.selected)));
+      document.addEventListener('mousedown', onDown, true); document.addEventListener('keydown', onKey, true);
+      window.addEventListener('resize', onWin); window.addEventListener('scroll', onScroll, true);
+    }
+    document.addEventListener('mousedown', e => {
+      const s = e.target.closest && e.target.closest('select.inp');
+      if (!s || e.button !== 0 || s.disabled || s.multiple || s.size > 1) return;
+      e.preventDefault(); s.focus(); open(s);
+    });
+    document.addEventListener('keydown', e => {
+      if (pop) return;
+      const s = e.target;
+      if (!(s instanceof HTMLSelectElement) || !s.classList.contains('inp') || s.disabled || s.multiple) return;
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); open(s); }
+    });
+  })();
+
   window.UI = { h, icon, toast, modal, confirmBox, dropdown, T, getLang, setLang, fmtTime, fmtDateTime, timeAgo, fmtBytes, fmtUptime, copyText, download, field, input, pw, select, check, sevChip, empty, spinner, readFileB64 };
 })();

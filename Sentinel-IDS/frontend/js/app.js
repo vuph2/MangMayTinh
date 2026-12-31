@@ -161,6 +161,7 @@
     if (!view || (r.startsWith('a-') && !isAdmin())) { main.replaceChildren(UI.empty(T('Không tìm thấy trang', 'Page not found'))); return; }
     if (r === 'alerts') { S.unread = 0; updateBadge(); }
     main.replaceChildren(h('div', { class: 'mut' }, T('Đang tải…', 'Loading…')));
+    Heartbeat.mount(main);
     try { await view.render(main); } catch (e) { main.replaceChildren(h('div', { class: 'banner bad' }, icon('warn'), e.message)); }
   }
 
@@ -180,7 +181,7 @@
     closeSse();
     try {
       const t = await API.ticket();
-      const es = new EventSource(`${API.base}/events?ticket=${encodeURIComponent(t)}`);
+      const es = new EventSource(`${API.base}/events?ticket=${encodeURIComponent(t)}&lang=${UI.getLang()}`);
       S.sse = es;
       es.onopen = () => { S.sseOk = true; updateLive(); };
       es.onerror = () => { S.sseOk = false; updateLive(); es.close(); if (S.me) setTimeout(openSse, 3000); };   // ve chi dung 1 lan -> xin ve moi
