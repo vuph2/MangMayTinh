@@ -40,6 +40,19 @@
       return { el, ic, b, sm, badge, icon: '' };
     };
     const link = (i, cls) => {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
+>>>>>>> 0374c1509e294657fc52f5ad8e4dd35427149d4e
+>>>>>>> 233d523fad5680f9972bdd3dd4c60c0ae066fed3
+>>>>>>> 7c41d2bac72c8ccd95144d9f06248a405816b90d
       const lab = h('span'), el = h('div', { class: 'link ' + cls }, lab);
       el.style.setProperty('--i', i);
       return { el, lab };
@@ -55,6 +68,29 @@
     setTimeout(() => root.classList.remove('enter'), 1300);        // hoat anh xuat hien chi chay 1 lan
     const hb = Heartbeat.chain({ root, nodes: n.map(o => o.el), links: l.map(o => o.el), attack: atkLine, fw: n[3].el });
     return { root, n, l, pill, atk, hb };
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+=======
+      const lab = h('span'), el = h('div', { class: 'link ' + cls }, h('i', { class: 'pk' }, ecg()), h('i', { class: 'pk p2' }, ecg()), lab);
+      el.style.setProperty('--i', i);
+      return { el, lab };
+    };
+    const n = [node(0, 'you'), node(1, 'tool'), node(2, 'vm'), node(3, 'tgt')], l = [link(0, 'hid'), link(1, ''), link(2, 'l3')];
+    const pill = h('div', { class: 'path-pill' });
+    const root = h('div', { class: 'path enter' }, n[0].el, l[0].el, n[1].el, l[1].el, n[2].el, l[2].el, n[3].el, pill);
+    setTimeout(() => root.classList.remove('enter'), 1300);        // hoat anh xuat hien chi chay 1 lan
+    return { root, n, l, pill };
+>>>>>>> 063b7e89c313ca6a4d61d829823d789d547255aa
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
+>>>>>>> 0374c1509e294657fc52f5ad8e4dd35427149d4e
+>>>>>>> 233d523fad5680f9972bdd3dd4c60c0ae066fed3
+>>>>>>> 7c41d2bac72c8ccd95144d9f06248a405816b90d
   }
   function pathState() {
     if (st.cutUntil && Date.now() < st.cutUntil) return 'cut';
@@ -72,6 +108,19 @@
       if (o.icon !== ic) { o.ic.replaceChildren(icon(ic, 24)); o.icon = ic; o.el.classList.remove('swap'); void o.el.offsetWidth; o.el.classList.add('swap'); }
       o.b.textContent = title; o.sm.textContent = sub || ''; o.el.classList.toggle('filled', !!filled);
     };
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
+>>>>>>> 0374c1509e294657fc52f5ad8e4dd35427149d4e
+>>>>>>> 233d523fad5680f9972bdd3dd4c60c0ae066fed3
+>>>>>>> 7c41d2bac72c8ccd95144d9f06248a405816b90d
     setNode(n[0], tool ? tool.icon : 'cube', tool ? tool.name : 'Wazuh', tool ? (tool.kind === 'ssh' ? 'SSH' : tool.scheme.toUpperCase()) : '', !!tool);
     setNode(n[1], 'server', vm ? vm.name : 'Ubuntu', vm ? vm.ip : '', !!vm);
     setNode(n[2], 'user', 'User', T('IP được ẩn', 'IP hidden'), true);
@@ -84,6 +133,28 @@
     l[3].lab.textContent = state === 'ok' ? st.probe.latencyMs + ' ms' : state === 'bad' ? '✕' : T('đầu ra', 'egress');
     n[4].badge.textContent = state === 'ok' ? '✓' : state === 'bad' ? '✕' : '';
     pv.hb.start();
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+=======
+    setNode(n[0], 'user', T('Bạn', 'You'), T('IP được ẩn', 'IP hidden'), true);
+    setNode(n[1], tool ? tool.icon : 'cube', tool ? tool.name : T('Chức năng', 'Tool'), tool ? (tool.kind === 'ssh' ? 'SSH' : tool.scheme.toUpperCase()) : '', !!tool);
+    setNode(n[2], 'server', vm ? vm.name : T('Máy ảo trung gian', 'Gateway VM'), vm ? vm.ip : '', !!vm);
+    setNode(n[3], 'globe', T('Đích', 'Target'), target || '…', !!target);
+    l[0].lab.textContent = ':' + (st.port === 'auto' ? 'auto' : st.port === 'private' ? (st.privatePort || '?') : st.port);
+    l[1].lab.textContent = 'SSH';
+    l[2].lab.textContent = state === 'ok' ? st.probe.latencyMs + ' ms' : state === 'bad' ? '✕' : T('đầu ra', 'egress');
+    n[3].badge.textContent = state === 'ok' ? '✓' : state === 'bad' ? '✕' : '';
+>>>>>>> 063b7e89c313ca6a4d61d829823d789d547255aa
+>>>>>>> 2ca429ac576c57e500eefe368e2d89d291065446
+>>>>>>> 0374c1509e294657fc52f5ad8e4dd35427149d4e
+>>>>>>> 233d523fad5680f9972bdd3dd4c60c0ae066fed3
+>>>>>>> 7c41d2bac72c8ccd95144d9f06248a405816b90d
     pv.root.classList.remove(...PATH_STATES.map(s => 'st-' + s)); pv.root.classList.add('st-' + state);
     pill.textContent = ({
       idle: T('Chưa thiết lập', 'Not set up'), ready: T('Sẵn sàng', 'Ready'), probing: T('Đang kiểm tra…', 'Checking…'),

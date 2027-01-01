@@ -138,7 +138,11 @@
       h('header', { class: 'tb' },
         h('button', { class: 'ib', id: 'navbtn', title: T('Menu', 'Menu'), 'aria-label': 'Menu', 'aria-controls': 'nav', onclick: () => setNav(!S.navOpen) }, icon('menu')),
         h('span', { class: 'brand' }, icon('shield', 24), 'Sentinel IDS'),
+<<<<<<< HEAD
         h('span', { class: 'sp' }), live, h('button', { class: 'ib', title: T('Trợ giúp', 'Help'), 'aria-label': T('Trợ giúp', 'Help'), onclick: () => Tour.page() }, '?'), snd, th, lg,
+=======
+        h('span', { class: 'sp' }), live, h('button', { class: 'ib', title: T('Hướng dẫn', 'Guide'), onclick: () => Tour.page() }, '?'), snd, th, lg,
+>>>>>>> 7c41d2bac72c8ccd95144d9f06248a405816b90d
         h('span', { class: 'chip', title: S.me.role }, icon('user', 12), ' ', S.me.displayName || S.me.username, ' · ', S.me.role),
         h('button', { class: 'ib', title: T('Đăng xuất', 'Sign out'), onclick: logout }, icon('logout'))),
       h('div', { class: 'body' + (S.navOpen ? ' nav-open' : ''), id: 'appbody' }, nav, h('div', { class: 'nav-bd', onclick: () => setNav(false) }), h('main', { class: 'main', id: 'main' }))));
