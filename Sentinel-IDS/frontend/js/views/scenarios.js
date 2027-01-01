@@ -48,7 +48,7 @@
         const m = r.metrics || {};
         const detChip = r.done
           ? (m.detected
-              ? h('span', { class: 'chip ok', title: `${m.alertCount} cảnh báo (${(m.types || []).join(', ')})` }, `✔ ${T('Phát hiện', 'Detected')} (${m.alertCount})`)
+              ? h('span', { class: 'chip ok', title: `${m.alertCount} ${T('cảnh báo', 'alerts')} (${(m.types || []).join(', ')})` }, `✔ ${T('Phát hiện', 'Detected')} (${m.alertCount})`)
               : h('span', { class: 'chip warn' }, T('Chưa thấy cảnh báo', 'No alert')))
           : h('span', { class: 'chip mut' }, '…');
 
@@ -76,7 +76,7 @@
       modal({
         title: `${r.scenarioName || r.scenario} → ${r.target}`,
         wide: true,
-        body: h('div', {},
+        body: h('div', {}, Heartbeat.guard(),
           h('div', { class: 'row', style: { marginBottom: '12px', gap: '8px' } },
             h('span', { class: 'chip' }, T('Máy tấn công', 'Attacker') + ': ' + (r.vmName || r.vmId)),
             h('span', { class: 'chip mono' }, T('Mục tiêu', 'Target') + ': ' + r.target),

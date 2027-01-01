@@ -209,6 +209,12 @@ r.delete('/rules/:id', ADMIN, ({ user, params }) => { rules.remove(parseInt(para
 r.post('/rules/deploy', ADMIN, ({ user, body }) => rules.deploy(str(body.vmId), user));
 
 // ======================= WAZUH =======================
+r.get('/myip', USER, ({ req }) => {
+  const a = String(req.socket.remoteAddress || '').replace('::ffff:', '');
+  if (a !== '::1' && !a.startsWith('127.')) return { ips: [{ ip: a, name: '' }] };
+  const nets = Object.entries(require('os').networkInterfaces());
+  return { ips: nets.flatMap(([name, list]) => list.filter(i => i.family === 'IPv4' && !i.internal).map(i => ({ ip: i.address, name }))) };
+});
 r.get('/wazuh/status', USER, () => wazuh.status());
 r.get('/wazuh/agents', USER, () => wazuh.agents());
 r.get('/wazuh/alerts', USER, ({ query }) => wazuh.recentAlerts(Math.min(parseInt(query.limit, 10) || 50, 200)));

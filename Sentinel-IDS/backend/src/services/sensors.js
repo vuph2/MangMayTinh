@@ -14,7 +14,7 @@ const streams = new Map(); // vmId -> { conn, stopping }
 const state = new Map();   // vmId -> { status, error, lines, lastLine }
 
 // --- fast.log parser ---
-const RE = /^(\d\d)\/(\d\d)\/(\d{4})-(\d\d):(\d\d):(\d\d)\S*\s+\[\*\*\]\s*\[(\d+):(\d+):(\d+)\]\s*(.*?)\s*\[\*\*\](?:\s*\[Classification:\s*(.*?)\])?\s*\[Priority:\s*(\d+)\]\s*\{(.*?)\}\s*([0-9a-fA-F.:]+?):?(\d*)\s*->\s*([0-9a-fA-F.:]+?):?(\d*)\s*$/;
+const RE = /^(\d\d)\/(\d\d)\/(\d{4})-(\d\d):(\d\d):(\d\d)\S*(?:\s+\[w?Drop\])?\s+\[\*\*\]\s*\[(\d+):(\d+):(\d+)\]\s*(.*?)\s*\[\*\*\](?:\s*\[Classification:\s*(.*?)\])?\s*\[Priority:\s*(\d+)\]\s*\{(.*?)\}\s*([0-9a-fA-F.:]+?):?(\d*)\s*->\s*([0-9a-fA-F.:]+?):?(\d*)\s*$/;
 
 function classify(sig, cls) {
   const s = sig.toLowerCase();
@@ -136,7 +136,7 @@ async function startStream(vm, useSudo = false) {
 /** Dong bo: mo luong cho sensor dang online, dong luong cua VM bi tat/xoa */
 function sync() {
   const want = new Set();
-  for (const vm of vms.withRole('sensor')) {
+  for (const vm of [...new Set([...vms.withRole('sensor'), ...vms.withRole('firewall')])]) {
     want.add(vm.id);
     if (!streams.has(vm.id) && vms.rt(vm.id).on && vm.sshUser && !(state.get(vm.id) || {}).connecting) {
       streams.set(vm.id, { conn: null, stopping: false }); // giu cho trong luc ket noi

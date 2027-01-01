@@ -1,0 +1,58 @@
+/* === Nhip tim 5 node + attacker + pin sac === */
+.path.hb{display:grid;grid-template-columns:repeat(4,minmax(86px,1fr) minmax(76px,1.2fr)) minmax(86px,1fr);align-items:stretch;overflow-x:auto;padding:24px 0 4px}
+.path.hb .node{min-width:0}.path.hb .link{min-width:0;min-height:64px}
+.path.hb .link::before{display:none}.path.hb .link span{position:absolute;bottom:4px;background:none}
+.path.hb .path-pill{top:0}
+.hb-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--flow)}
+.hb-svg polyline{fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round}
+.hb-base{stroke-width:1.2;opacity:.25}.hb-live{stroke-width:2.6;filter:drop-shadow(0 0 4px currentColor)}
+.hb-dot{fill:currentColor;filter:drop-shadow(0 0 6px currentColor)}
+.path.hb .node.filled .ic{animation:none;transition:transform .12s,box-shadow .3s}
+.path.hb .node.beat .ic{transform:scale(1.18);box-shadow:0 0 0 8px color-mix(in srgb,var(--flow) 22%,transparent)}
+.path.hb .hb-atk{grid-column:7 / 10;grid-row:2;display:flex;align-items:center;margin-top:18px}
+.hb-atk .hb-line{position:relative;flex:1;height:44px;margin-left:15.6%}
+.path.hb .hb-atk .node{opacity:1;width:31.3%;flex:none;border-color:var(--bad)}
+.path.hb .hb-atk .node .ic{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.path.hb .node.fw.hit{border-color:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 30%,transparent)}
+.batt{display:grid;grid-template-columns:auto minmax(40px,1fr) auto minmax(40px,1fr) auto;gap:10px;align-items:center;margin:0 0 14px}
+.batt-end{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--acc)}.batt-end span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--acc) 15%,transparent)}.batt-end.on span{box-shadow:0 0 0 7px color-mix(in srgb,var(--acc) 30%,transparent)}
+.batt b{font-size:12px;color:var(--txt,inherit);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batt-bar{display:flex;gap:3px;padding:4px;border:2px solid var(--line);border-radius:8px}
+.batt-bar i{flex:1;height:18px;border-radius:2px;background:var(--line);opacity:.35}
+.batt-bar i.on{background:var(--acc);opacity:1;box-shadow:0 0 6px var(--acc)}
+.batt.ok i.on{background:var(--ok);box-shadow:none}.batt.bad i.on{background:var(--bad);box-shadow:none}
+.batt-cap{grid-column:1/-1;text-align:center;color:var(--mut)}
+
+main:has(.path.hb:not(.guard)) > .guard{display:none}
+
+.path.hb{--flow:var(--acc);position:relative;column-gap:0;margin:6px 0 16px}
+.path.hb.st-probing{--flow:var(--warn)}.path.hb.st-ok,.path.hb.st-live{--flow:var(--ok)}.path.hb.st-bad,.path.hb.st-cut{--flow:var(--bad)}
+.path.hb .node{text-align:center;padding:12px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.path.hb .node .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;margin:0 auto 6px;color:var(--flow);background:color-mix(in srgb,var(--flow) 15%,transparent)}
+.path.hb .node b{display:block;font-size:13px}.path.hb .node small{color:var(--mut);font-size:11px;word-break:break-all}
+.path.hb .link{position:relative}.path.hb .node.you .ic{color:var(--pri);background:color-mix(in srgb,var(--pri) 15%,transparent)}
+.path.hb .hb-atk .hb-svg{color:var(--bad)}
+main:has(.batt) > .guard{display:none}
+.path.hb.st-idle,.path.hb.st-ready{--flow:var(--mut)}
+.path.hb .off{visibility:hidden}
+.path.hb.empty>:not(.path-pill){display:none}
+.path.hb .node:not(.off),.path.hb .hb-atk:not(.off){animation:hbPop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hbPop{from{opacity:0;transform:scale(.3)}}
+@media (prefers-reduced-motion:reduce){.path.hb .node,.path.hb .hb-atk{animation:none!important}}
+.path.hb{justify-content:center}
+.path.hb .node.off{padding-left:0;padding-right:0;border-width:0;overflow:hidden}
+.path.hb.empty{justify-content:flex-end}
+.batt{grid-template-columns:110px minmax(30px,1fr) auto minmax(30px,1fr) 110px}.batt-cap{justify-self:center;text-align:center}
+.tour{position:fixed;inset:0;z-index:999}
+.tour-hole{position:fixed;border:2px solid var(--acc);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);transition:all .25s}
+.tour-hand{position:fixed;font-size:32px;line-height:1;animation:tourTap .9s ease-in-out infinite}
+@keyframes tourTap{50%{transform:scale(1.25)}}
+.tour-card{position:fixed;width:min(290px,calc(100vw - 16px));padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.tour-row{display:flex;justify-content:space-between}
+.tour-dots{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tour-dots i.on{background:var(--acc)}
+.tour-tick{display:block;margin-top:10px}
+.tour-hole{background:transparent;padding:0;cursor:pointer}.tour-hand{pointer-events:none}.tour-card{width:min(340px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto}.tour-tip{color:var(--mut)}.tour-hint{font-weight:700;color:var(--acc)}.tour-row{gap:8px}
+.node.you,.batt-end.you{cursor:pointer}
+.path.hb .node.you:hover,.batt-end.you:hover span{box-shadow:0 0 0 3px var(--pri)}
+.tour{cursor:pointer}
+.tour-card p{white-space:pre-line}

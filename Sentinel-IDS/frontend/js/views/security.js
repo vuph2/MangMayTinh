@@ -41,7 +41,7 @@
   }
 
   function rulesTab() {
-    const sensors = S.vms.filter(v => (v.roles || []).includes('sensor'));
+    const sensors = S.vms.filter(v => (v.roles || []).some(r => r === 'sensor' || r === 'firewall'));
     const vmSel = select(sensors.map(v => [v.id, `${v.name} (${v.ip})`]), sensors[0] && sensors[0].id);
     const rows = S.rules.map(r => h('tr', {}, h('td', { class: 'mono' }, r.sid), h('td', {}, r.name, h('br'), h('small', { class: 'mono mut' }, r.raw.slice(0, 90) + (r.raw.length > 90 ? '…' : ''))), h('td', {}, r.deployedAt ? fmtTime(r.deployedAt) : '—'),
       h('td', {}, admin() ? check('', r.enabled, { onchange: async e => { await API.put('/rules/' + r.id, { enabled: e.target.checked }); await refreshState('rules'); } }) : (r.enabled ? '✔' : '—')),
@@ -62,7 +62,7 @@
   }
 
   function whitelistTab() {
-    const ipI = input({ placeholder: '192.168.1.100 hoặc 192.168.1.0/24' });
+    const ipI = input({ placeholder: T('192.168.1.100 hoặc 192.168.1.0/24', '192.168.1.100 or 192.168.1.0/24') });
     const ipR = input({ placeholder: T('Lý do (VD: IP scan hợp lệ)', 'Reason (e.g. valid scanner)') });
     const sidI = input({ type: 'number', placeholder: '1000100' });
     const sidR = input({ placeholder: T('Lý do (VD: false positive đã xác nhận)', 'Reason (e.g. confirmed false positive)') });

@@ -69,7 +69,7 @@ function remove(id, user) {
 /** Ghi luat xuong /etc/suricata/rules/local.rules, kiem tra suricata -T, restart; loi thi khoi phuc ban cu. */
 async function deploy(vmId, user) {
   const vm = vms.byId(vmId);
-  if (!vm || !(vm.roles || []).includes('sensor')) throw new HttpError(400, 'VM khong phai sensor (Suricata)');
+  if (!vm || !(vm.roles || []).some(r => r === 'sensor' || r === 'firewall')) throw new HttpError(400, 'VM khong phai sensor (Suricata)');
   const text = col.data.filter(r => r.enabled).map(r => r.raw).join('\n') + '\n';
   await ssh.exec(vm, 'cat > /tmp/sentinel.local.rules', { stdin: text, timeout: 15000 });
   const script = [

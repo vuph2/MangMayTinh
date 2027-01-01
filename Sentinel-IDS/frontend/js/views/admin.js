@@ -52,7 +52,7 @@
   }
 
   // ================= VMs =================
-  const ROLE_INFO = { gateway: T('Máy trung gian (Gateway)', 'Gateway'), sensor: T('Sensor Suricata (đọc log)', 'Suricata sensor'), victim: T('Được bảo vệ (nhận iptables)', 'Protected (iptables)'), attacker: T('Máy tấn công (lab)', 'Attacker (lab)'), siem: 'SIEM (Wazuh…)' };
+  const ROLE_INFO = { gateway: T('Máy trung gian (Gateway)', 'Gateway'), sensor: T('Sensor Suricata (đọc log)', 'Suricata sensor'), firewall: T('Router/Firewall (Suricata + chặn IP)', 'Router/Firewall (Suricata + blocking)'), victim: T('Được bảo vệ (nhận iptables)', 'Protected (iptables)'), attacker: T('Máy tấn công (lab)', 'Attacker (lab)'), siem: 'SIEM (Wazuh…)' };
   async function vmsView(root) {
     const [list, sensors] = await Promise.all([API.get('/vms'), API.get('/sensors')]);
     S.vms = list;
@@ -157,7 +157,7 @@
     const ingest = `python3 eve_forwarder.py --server http://<BACKEND>:3000 --key ${key}`;
     root.replaceChildren(page(T('Cài đặt hệ thống', 'System settings'), '', h('button', { class: 'btn primary', onclick: save }, T('Lưu tất cả', 'Save all'))),
       h('div', { class: 'grid g2' },
-        h('div', { class: 'card' }, h('h3', {}, 'Telegram Bot'), f.tgEn, field('Bot Token', f.tgTok), field('Chat ID (nhóm/kênh nhận cảnh báo)', f.tgChat), field(T('Mức tối thiểu', 'Min severity'), f.tgSev),
+        h('div', { class: 'card' }, h('h3', {}, 'Telegram Bot'), f.tgEn, field('Bot Token', f.tgTok), field(T('Chat ID (nhóm/kênh nhận cảnh báo)', 'Chat ID (group/channel that receives alerts)'), f.tgChat), field(T('Mức tối thiểu', 'Min severity'), f.tgSev),
           h('button', { class: 'btn', onclick: async () => { try { await API.post('/settings/telegram-test', { token: f.tgTok.value, chatId: f.tgChat.value }); toast(T('Đã gửi tin nhắn Telegram thật', 'Real Telegram message sent'), 'ok'); } catch (e) { err(e.message); } } }, T('Gửi tin thử (thật)', 'Send real test'))),
         h('div', { class: 'card' }, h('h3', {}, 'Email (SMTP)'), f.emEn, h('div', { class: 'form-grid' }, field(T('Máy chủ SMTP', 'SMTP host'), f.emHost), field('Port', f.emPort), field('User', f.emUser), field(T('Mật khẩu', 'Password'), f.emPass), field(T('Từ (From)', 'From'), f.emFrom), field(T('Gửi tới (nhiều, cách bởi dấu phẩy)', 'To (comma-separated)'), f.emTo), field(T('Mức tối thiểu', 'Min severity'), f.emSev)), f.emSecure,
           h('button', { class: 'btn', onclick: async () => { try { await API.post('/settings/email-test', { host: f.emHost.value, port: f.emPort.value, secure: v(f.emSecure), user: f.emUser.value, pass: f.emPass.value, from: f.emFrom.value, to: f.emTo.value }); toast(T('Đã gửi email thử (thật)', 'Real test email sent'), 'ok'); } catch (e) { err(e.message); } } }, T('Gửi email thử (thật)', 'Send real test email'))),

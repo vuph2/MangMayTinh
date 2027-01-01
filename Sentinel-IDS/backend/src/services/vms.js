@@ -15,7 +15,7 @@ const col = store.open('vms', []);
 const runtime = new Map(); // id -> { on, status, cpu, mem, memUsedMb, memTotalMb, load, uptime, lastSeen, latencyMs }
 const uid = () => 'vm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
-const ROLES = ['gateway', 'sensor', 'victim', 'attacker', 'siem'];
+const ROLES = ['gateway', 'sensor', 'victim', 'attacker', 'siem', 'firewall'];
 
 function validateHost(h) {
   if (typeof h !== 'string' || !h || h.length > 253 || !/^[A-Za-z0-9.\-:]+$/.test(h)) throw new HttpError(400, 'Dia chi IP/host khong hop le');
